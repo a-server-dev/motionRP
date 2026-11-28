@@ -49,7 +49,7 @@ public final class LoadoutMenu implements Listener {
             Holder holder = new Holder(player,items.setId(player.getInventory().getItemInMainHand()));
             render(holder, state);
             player.openInventory(holder.inventory);
-            plugin.tell(player, "下のモーションアイテムをクリック: 1個登録 / 上の登録枠をクリック: 返却");
+            plugin.tell(player, "下のモーションアイテムをクリック: 1個登録 / 上の登録枠を左クリック: 返却 / 右クリック: 再生");
         } catch (RuntimeException invalid) { plugin.dataError(player, invalid); }
     }
 
@@ -66,7 +66,7 @@ public final class LoadoutMenu implements Listener {
                 display = loadouts.item(stored);
                 var meta = display.getItemMeta();
                 List<Component> lore = new ArrayList<>(Optional.ofNullable(meta.lore()).orElse(List.of()));
-                lore.add(MotionItems.text("クリックで所持品へ返却", NamedTextColor.YELLOW));
+                lore.add(MotionItems.text("左クリック: 所持品へ返却 / 右クリック: 再生", NamedTextColor.YELLOW));
                 if (index == state.selected()) lore.add(MotionItems.text("▶ 選択中", NamedTextColor.GREEN));
                 meta.lore(lore);
                 display.setItemMeta(meta);
@@ -92,6 +92,23 @@ public final class LoadoutMenu implements Listener {
             if (event.getClickedInventory() == holder.inventory) {
                 int index = event.getSlot();
                 if (state.slot(index) == null) return;
+                if(click==ClickType.RIGHT){
+                    String id=state.slot(index).id();
+                    loadouts.save(player,state.select(index));
+                    player.closeInventory();
+                    // Starting on the next tick avoids opening/closing views inside the click transaction.
+                    Bukkit.getScheduler().runTask(plugin,()->{
+                        if(!player.isOnline()||!player.hasPermission("motionrp.use")||holder.heldSlot!=player.getInventory().getHeldItemSlot()||!Objects.equals(holder.setId,items.setId(player.getInventory().getItemInMainHand())))return;
+                        try{
+                            var current=loadouts.read(player).slot(index);
+                            if(current==null||!current.id().equals(id))return;
+                            var definition=plugin.catalog().motions().get(id);
+                            if(definition==null){plugin.tell(player,"このモーションは現在設定されていません。");return;}
+                            plugin.playback().play(player,definition);
+                        }catch(RuntimeException invalid){plugin.dataError(player,invalid);}
+                    });
+                    return;
+                }
                 ItemStack returned = loadouts.item(state.slot(index));
                 if (!fits(player.getInventory(), returned)) { plugin.tell(player, "所持品に空きがありません。"); return; }
                 transact(player, state, state.withdraw(index), () -> {

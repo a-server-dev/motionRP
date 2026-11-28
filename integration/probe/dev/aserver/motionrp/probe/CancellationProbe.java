@@ -37,7 +37,7 @@ public final class CancellationProbe extends JavaPlugin implements org.bukkit.ev
      if(meta.lore().stream().noneMatch(line->plain.serialize(line).contains("/motionrp give controller")))throw new IllegalStateException("Missing token hint: "+definition.id());
      meta.lore(java.util.List.of(net.kyori.adventure.text.Component.text("custom lore")));token.setItemMeta(meta);
      plugin.items().refreshName(token);plugin.items().refreshName(token);
-     var lines=token.getItemMeta().lore();if(lines.size()!=2||!plain.serialize(lines.getFirst()).equals("custom lore"))throw new IllegalStateException("Token hint migration not idempotent");
+     var lines=token.getItemMeta().lore();if(lines.size()!=3||!plain.serialize(lines.getFirst()).equals("custom lore"))throw new IllegalStateException("Token hint migration not idempotent");
     }
     int count=0;var codec=new dev.aserver.motionrp.core.LoadoutCodec();
     for(var item:p.getInventory().getContents())if(item!=null){var meta=item.getItemMeta();var data=meta.getPersistentDataContainer().get(new org.bukkit.NamespacedKey(plugin,"controller_loadout_v1"),org.bukkit.persistence.PersistentDataType.BYTE_ARRAY);if(data!=null){dev.aserver.motionrp.core.Loadout state;try{state=codec.decode(data);}catch(java.io.IOException e){throw new java.io.UncheckedIOException(e);}count+=state.count();for(int i=0;i<dev.aserver.motionrp.core.Loadout.SIZE;i++)if(state.slot(i)!=null&&state.slot(i).id().equals("infinity_castle"))throw new IllegalStateException("Unavailable motion in full set");}}

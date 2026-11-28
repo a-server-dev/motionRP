@@ -11,6 +11,7 @@ import java.util.List;
 
 public final class MotionItems {
     private static final String CONTROLLER_HINT="/motionrp give controller で専用セットアイテムを入手できます";
+    private static final String GUI_HINT="/motionrp gui でGUIを開く（登録枠を右クリックで再生）";
     private final MotionPlugin plugin;
     private final NamespacedKey kind;
     private final NamespacedKey motion;
@@ -30,7 +31,7 @@ public final class MotionItems {
         meta.lore(List.of(text("右クリック: 招待の承諾 / 登録GUI", NamedTextColor.GRAY),
                 text("左クリック: 再生・二人用招待 / 再クリック: 終了", NamedTextColor.GRAY),
                 text("シフト＋右クリック: 選択一覧・お気に入り", NamedTextColor.AQUA),
-                text("シフト＋左クリック: 次のモーション", NamedTextColor.GRAY)));
+                text("シフト＋左クリック: 次のモーション", NamedTextColor.GRAY),text(GUI_HINT,NamedTextColor.YELLOW)));
         meta.getPersistentDataContainer().set(kind, PersistentDataType.STRING, "controller");
         meta.setMaxStackSize(1);
         meta.setItemModel(catalog.controllerModel()==null?NamespacedKey.fromString("motionrp:controller"):catalog.controllerModel());
@@ -75,6 +76,7 @@ public final class MotionItems {
                 text("モーション: " + definition.id(), NamedTextColor.DARK_GRAY)));
         if(dev.aserver.motionrp.core.PairMotion.fromEffect(definition.effect()).isPresent())lore.add(text("二人用: 左クリックで最寄りの相手へ招待（8ブロック以内）",NamedTextColor.YELLOW));
         lore.add(text(CONTROLLER_HINT,NamedTextColor.YELLOW));
+        lore.add(text(GUI_HINT,NamedTextColor.YELLOW));
         meta.lore(lore);
         meta.getPersistentDataContainer().set(kind, PersistentDataType.STRING, "motion");
         meta.getPersistentDataContainer().set(motion, PersistentDataType.STRING, definition.id());
@@ -99,6 +101,7 @@ public final class MotionItems {
         var meta=stack.getItemMeta();
         var lore=new java.util.ArrayList<Component>(meta.lore()==null?List.of():meta.lore());
         if(lore.stream().noneMatch(line->net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line).equals(CONTROLLER_HINT)))lore.add(text(CONTROLLER_HINT,NamedTextColor.YELLOW));
+        if(lore.stream().noneMatch(line->net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line).equals(GUI_HINT)))lore.add(text(GUI_HINT,NamedTextColor.YELLOW));
         meta.lore(lore);stack.setItemMeta(meta);if(meta.displayName()==null)return;
         String old=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(meta.displayName());
         String next=MotionNames.updated(id,old);

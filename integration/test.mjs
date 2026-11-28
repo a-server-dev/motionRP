@@ -328,6 +328,14 @@ if(process.env.MOTIONRP_GIVE_ONLY==='1'){
   consoleCommand('lp user '+bn+' permission set motionrp.use false');await sleep(700);
   for(const command of ['gui','view off','accept','reload','laststop']){start=b._testMessages.length;b.chat('/motionrp '+command);await waitFor(()=>b._testMessages.slice(start).some(m=>m.includes('権限がありません')),'use deny '+command);}
   pass('Legacy give/direct playback entrances no longer execute; granular LuckPerms status grant and use denial verified');
+  await a.equip(a.inventory.items().find(i=>i.name==='amethyst_shard'),'hand');await menu(a);
+  const count=registered(a);assert.ok(count>0);await click(a,0,1);await waitFor(()=>a.currentWindow===null,'right click closes GUI');
+  let begin=output.length;consoleCommand('motionprobe state '+an);await waitFor(()=>output.slice(begin).includes('CANCEL_PROBE state '+an+' active=true'),'GUI right click starts playback');
+  await menu(a);assert.equal(registered(a),count);assert.equal(tokens(a),0);
+  await click(a,0);await waitFor(()=>registered(a)===count-1&&tokens(a)===1,'left click returns token once');await closeMenu(a);
+  await a.unequip('hand');await menu(a);assert.equal(registered(a),0);await deposit(a);assert.equal(registered(a),1);await click(a,0,1);await waitFor(()=>a.currentWindow===null,'personal loadout GUI playback');
+  begin=output.length;consoleCommand('motionprobe state '+an);await waitFor(()=>output.slice(begin).includes('CANCEL_PROBE state '+an+' active=true'),'GUI plays personal loadout without controller');
+  pass('GUI right click plays both embedded and controller-free personal loadouts without consumption; left click still returns exactly one token');
  }catch(e){code=1;console.error(e.stack);}
  finally{for(const bot of bots)try{bot.quit();}catch{}try{await stopServer();}catch{}log?.end();fs.writeFileSync(path.join(project,'build/give-smoke-result.json'),JSON.stringify({passed:code===0,version,checks},null,2));}
  process.exit(code);

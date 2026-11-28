@@ -1,10 +1,10 @@
-# コマンドと権限（v0.95.0）
+# コマンドと権限（v0.96.0）
 
 ルートは `/motionrp`、短縮形は `/mrp` です。Minecraft標準の `/give` は変更しません。
 
 | コマンド | 動作 | 権限・利用者 |
 |---|---|---|
-| `/motionrp`、`/motionrp gui` | 登録GUI | `motionrp.use`、プレイヤーのみ、初期値は全員 |
+| `/motionrp`、`/motionrp gui` | 登録GUI（登録済み枠を右クリックで再生、左クリックで返却） | `motionrp.use`、プレイヤーのみ、初期値は全員 |
 | `/motionrp view [on\|off]` | 演出表示切替・保存（省略で反転） | `motionrp.use`、プレイヤーのみ |
 | `/motionrp accept [招待ID]` | 届いている二人用招待を承諾 | `motionrp.use`、プレイヤーのみ |
 | `/motionrp laststop` | 最後の停止理由 | `motionrp.use`、プレイヤーのみ |
@@ -39,3 +39,5 @@ Bukkit標準の権限判定を使用するため、LuckPermsを追加するだ�
 OP／EmeraldREX91の配布資格は固定です。他の非OPに `motionrp.give.motion true` や `motionrp.* true` を付けても全種セットは配布できません。配布資格を持つ人には、明示的な権限拒否を設定できます。EmeraldREX91は未設定なら全種セット・他人への配布を利用できますが、管理権限は自動付与しません。
 
 アップグレード後はJARを差し替えて完全再起動してください。コマンド登録の変更は `/motionrp configreload` だけでは反映されません。
+
+GUIで再生しても登録アイテムは消費しません。二人用の枠を右クリックすると近くの相手へ招待します。全種入り専用セットの内容を使う場合は、そのセットを手に持って `/motionrp gui` を実行してください。手に持たない場合は従来のプレイヤー保存の登録内容を開きます。
