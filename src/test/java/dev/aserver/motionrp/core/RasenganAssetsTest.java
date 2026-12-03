@@ -319,7 +319,7 @@ class RasenganAssetsTest {
                 assertTrue(min>-.001,p.id()+" feet below ground at "+tick);highest=Math.max(highest,min);
                 if(!p.goal())assertEquals(0,min,.001);
             }
-            if(p==Performance.RONALDO||p==Performance.KANE)assertTrue(highest<1,"Physical jump must not be doubled in model");
+            if(p==Performance.RONALDO)assertTrue(highest<1,"Physical jump must not be doubled in model");
             if(p.goal()){
                 int changes=0;double previous=0;
                 for(int frame=4;frame<PerformanceTravel.runEnd(p)-3;frame++){
@@ -346,6 +346,15 @@ class RasenganAssetsTest {
                 var right=posedOrigin(names.get("prfl_right_foreleg"),time,a,groups,parents);
                 var left=posedOrigin(names.get("plfl_left_foreleg"),time,a,groups,parents);
                 assertTrue(right[1]>left[1]+2,"Kane must lift the right knee in the jump");
+                var hip=posedOrigin(names.get("phip_hip"),time,a,groups,parents);
+                assertTrue(right[1]>=hip[1]-.1,"Lead knee should rise to hip height");
+                assertEquals(11.25,hip[1],.001,"Do not lower the airborne pelvis to pin a tucked foot to the floor");
+                var hand=posedOrigin(names.get("pri_right_item"),time,a,groups,parents);
+                var elbow=posedOrigin(names.get("prfa_right_forearm"),time,a,groups,parents);
+                var down=posedOrigin(names.get("pri_right_item"),38/(20.0*p.speed()),a,groups,parents);
+                var shoulder=posedOrigin(names.get("pra_right_arm"),time,a,groups,parents);
+                assertTrue(elbow[2]>shoulder[2]+4&&elbow[0]>hip[0]+5,"Draw the elbow back while keeping it outside the torso silhouette");
+                assertTrue(down[1]<hand[1]-3&&down[2]<hand[2]-3,"Fist should swing clearly down and forward before landing");
             }
             if(p==Performance.KNEESLIDE)assertTrue(posedOrigin(names.get("phip_hip"),2,a,groups,parents)[1]<6,"Knees not lowered to ground");
             if(p==Performance.MBAPPE){

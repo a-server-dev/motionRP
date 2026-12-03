@@ -1286,11 +1286,11 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
   try {
     assert.ok(fs.existsSync(path.join(run,'server.properties')),'Run full integration first');
     fs.copyFileSync(path.join(project,`build/libs/motionRP-${version}.jar`),path.join(run,'plugins/MotionRP.jar'));
-    const oldPerformance=gunzipSync(fs.readFileSync(path.join(project,'src/test/resources/bundled-0.98/players_motionrp_performances.bbmodel.gz')));
+    const oldPerformance=gunzipSync(fs.readFileSync(path.join(project,'src/test/resources/bundled-0.99/players_motionrp_performances.bbmodel.gz')));
     fs.writeFileSync(path.join(run,'plugins/BetterModel/players/motionrp_performances.bbmodel'),oldPerformance);
     log=fs.createWriteStream(path.join(project,'build/performance-smoke.log'));await startServer();
     assert.deepEqual(fs.readFileSync(path.join(run,'plugins/BetterModel/players/motionrp_performances.bbmodel')),fs.readFileSync(path.join(project,'src/main/resources/bettermodel/players/motionrp_performances.bbmodel')));
-    const oldHash=createHash('sha256').update(oldPerformance).digest('hex');assert.deepEqual(fs.readFileSync(path.join(run,'plugins/MotionRP/model-backups/motionrp_performances.bbmodel.'+oldHash+'.bak')),oldPerformance);pass('0.98 performance model migrates with exact backup');
+    const oldHash=createHash('sha256').update(oldPerformance).digest('hex');assert.deepEqual(fs.readFileSync(path.join(run,'plugins/MotionRP/model-backups/motionrp_performances.bbmodel.'+oldHash+'.bak')),oldPerformance);pass('0.99 performance model migrates with exact backup');
     const a=await connect('MotionTesterA'),b=await connect('MotionTesterB');
     consoleCommand('deop MotionTesterA');consoleCommand('deop MotionTesterB');
     for(const name of ['MotionTesterA','MotionTesterB'])consoleCommand('lp user '+name+' permission unset motionrp.performance');await sleep(700);
@@ -1317,7 +1317,7 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
     const input=(forward=false)=>a._client.write('player_input',{inputs:{forward}});
     const move=(x,z)=>a._testMoveTo(x,-60,z);
     const baseline=await inspect();
-    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]]){
+    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]].filter(([,id])=>!process.env.MOTIONRP_PERFORMANCE_ID||id===process.env.MOTIONRP_PERFORMANCE_ID)){
       consoleCommand('tp MotionTesterA 0.5 -60 0.5 0 0');await sleep(300);input(false);for(const ids of spawned)ids.clear();velocities.length=0;
       const start=output.length;a.chat('/'+command);await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: PREPARE`),id+' direct start');
       await sleep(150);let initial=await inspect();assert.equal(initial.following,goal);assert.equal(initial.gravity,baseline.gravity);assert.equal(initial.flight,baseline.flight);assert.equal(initial.flying,baseline.flying);assert.equal(initial.journal,false);
@@ -1327,7 +1327,7 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
         let moved=await inspect();assert.ok(Math.abs(moved.x-.85)<.03&&Math.abs(moved.z-.7)<.03,id+' player movement was blocked');assert.ok(moved.active);
         await waitFor(()=>output.slice(start).includes(`Performance-${id} signature tick=`),id+' retimed highlight',10000);
         const match=output.slice(start).match(new RegExp(`Performance-${id} signature tick=(\\d+)`));
-        const highlights={ronaldo:46,mbappe:50,kneeslide:20,kazu:88,kane:44};assert.equal(Number(match[1]),Math.ceil(highlights[id]/1.5));
+        const highlights={ronaldo:46,mbappe:50,kneeslide:20,kazu:88,kane:40};assert.equal(Number(match[1]),Math.ceil(highlights[id]/1.5));
         move(1,.85);await sleep(150);moved=await inspect();assert.ok(Math.abs(moved.x-1)<.03&&Math.abs(moved.z-.85)<.03,id+' celebration movement was blocked');
         if(id==='ronaldo'||id==='kane')assert.ok(velocities.some(v=>v.y>0),id+' missing takeoff impulse');
       }else{

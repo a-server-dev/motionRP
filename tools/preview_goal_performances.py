@@ -12,7 +12,7 @@ def frame(model,name,tick):
     w,h=310,400;im=Image.new('RGB',(w,h),(220,228,235));d=ImageDraw.Draw(im);scale=8
     right=np.array([.35,0,-.94]);depth=np.array([.94,.05,.35]);up=np.cross(depth,right);up/=np.linalg.norm(up)
     # Approximate ordinary jump physics, solely to show the authored airborne pose.
-    elapsed=max(0,tick-16);height=max(0,.48*elapsed-.04*elapsed*elapsed)*16 if tick>=16 else 0
+    elapsed=max(0,tick-16);height=max(0,(.36 if name=='kane' else .48)*elapsed-.04*elapsed*elapsed)*16 if tick>=16 else 0
     def project(p):return(w/2+p@right*scale,365-(p@up+height)*scale)
     d.line((0,365,w,365),fill=(115,125,130));d.text((10,10),f'{name}  t={tick/20:.2f}s',fill=(25,35,45));d.text((10,27),'Rig preview / camera follows player',fill=(25,35,45))
     faces=[]
@@ -29,5 +29,5 @@ if __name__=='__main__':
     m=json.loads((ROOT/'src/main/resources/bettermodel/players/motionrp_performances.bbmodel').read_text());frames=[]
     for tick in range(76):
         canvas=Image.new('RGB',(620,400));canvas.paste(frame(m,'kane',tick),(0,0));canvas.paste(frame(m,'ronaldo',tick),(310,0));frames.append(canvas)
-    path=ROOT/'docs/previews/goal-performances-v099.gif';path.parent.mkdir(parents=True,exist_ok=True)
+    path=ROOT/'docs/previews/goal-performances-v0991.gif';path.parent.mkdir(parents=True,exist_ok=True)
     frames[0].save(path,save_all=True,append_images=frames[1:]+[frames[-1]]*12,duration=50,loop=0,optimize=True);print(path)

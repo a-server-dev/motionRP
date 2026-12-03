@@ -51,7 +51,7 @@ final class PerformanceScene extends SummonScene {
             var velocity=owner.getVelocity();velocity.setX(horizontal.getX());velocity.setZ(horizontal.getZ());owner.setVelocity(velocity);
         }
         if((performance==Performance.RONALDO||performance==Performance.KANE)&&crossed(time,24)&&owner.isOnGround()){
-            var velocity=owner.getVelocity();velocity.setY(.48);owner.setVelocity(velocity);trace("jump impulse tick="+tick);
+            var velocity=owner.getVelocity();velocity.setY(performance==Performance.KANE?.36:.48);owner.setVelocity(velocity);trace("jump impulse tick="+tick);
         }
     }
 }

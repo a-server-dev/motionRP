@@ -9,7 +9,7 @@ public enum Performance {
     KAZU("goal","kazu","カズダンス",114,88),
     DESTASHA("hr","destasha","ベイスターズ：デスターシャ",112,48),
     MBAPPE("goal","mbappe","エムバペ：腕組み",124,50),
-    KANE("goal","kane","ハリー・ケイン：ジャンプ＆フィスト",86,44),
+    KANE("goal","kane","ハリー・ケイン：ジャンプ＆フィスト",86,40),
     YAMAKAWA("hr","yamakawa","山川穂高：どすこい",112,28),
     MATSUDA("hr","matsuda","松田宣浩：熱男",100,30);
     public static final String MODEL="motionrp_performances";
