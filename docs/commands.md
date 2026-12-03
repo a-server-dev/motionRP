@@ -1,4 +1,4 @@
-# コマンドと権限（v0.97.0）
+# コマンドと権限（v0.98.0）
 
 ルートは `/motionrp`、短縮形は `/mrp` です。Minecraft標準の `/give` は変更しません。
 
@@ -48,8 +48,14 @@ GUIで再生しても登録アイテムは消費しません。二人用の枠�
 
 | コマンド | 内容 |
 |---|---|
-| `/goalperformance [ronaldo\|mbappe\|kneeslide\|kazu]` | 指定したゴールパフォーマンス。省略すると4種からランダム |
+| `/goalperformance [ronaldo\|mbappe\|kneeslide\|kazu\|kane]` | 指定したゴールパフォーマンス。省略すると5種からランダム |
 | `/hrperformance [yamakawa\|matsuda\|destasha]` | 指定したHRパフォーマンス。省略すると3種からランダム |
 | `/goalperformance stop`・`/hrperformance stop` | 自分の再生を停止 |
 
 Tab補完に対応します。従来の `/HRperformance` 表記と `siu`・`cr7`・`slide`・`knee_slide`・`dosukoi`・`atsuo` も利用可能です。
+
+## ゴール系の速度と移動（v0.98.0）
+
+ゴール系5種類は約1.5倍速で、いずれも助走から始まります。`/goalperformance kane`（`harry_kane`・`harrykane` も可）でケインのジャンプセレブレーションを再生できます。
+
+ゴール系だけは再生中も方向キー・ジャンプが使えます。方向キーを入力すると自動助走から手動移動へ切り替わります。終了時に開始位置へ戻しません。HR系の速度と移動制限は従来どおりです。

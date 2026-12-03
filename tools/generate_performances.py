@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seven command-only celebrations, with the player's own skin and planted hip/foot joints."""
+"""Eight command-only celebrations, with the player's own skin and planted hip/foot joints."""
 import sys
 sys.dont_write_bytecode=True
 import copy,hashlib,json,math
@@ -116,6 +116,58 @@ def generate(rig):
     kazu=next(a for a in m['animations'] if a['name']=='kazu');kazu['length']/=2
     for track in kazu['animators'].values():
         for key in track['keyframes']:key['time']/=2
+    make('kane',86,{
+      'pra_right_arm':[(0,(0,0,0)),(24,(-30,0,8)),(30,(45,-12,12)),(35,(55,-15,15)),(43,(-28,8,8)),(52,(4,0,8)),(72,(4,0,8)),(86,(0,0,0))],
+      'pla_left_arm':[(0,(0,0,0)),(24,(20,0,-8)),(30,(-55,15,-15)),(35,(-45,12,-20)),(43,(10,0,-10)),(52,(4,0,-8)),(72,(4,0,-8)),(86,(0,0,0))],
+      'prfa_right_forearm':[(0,(-65,0,0)),(24,(-75,0,0)),(30,(-100,0,0)),(35,(-100,0,0)),(43,(-30,0,0)),(52,(-10,0,0)),(86,(0,0,0))],
+      'plfa_left_forearm':[(0,(-65,0,0)),(24,(-65,0,0)),(30,(-80,0,0)),(35,(-75,0,0)),(43,(-20,0,0)),(86,(0,0,0))],
+      'pw_waist':[(0,(0,0,0)),(24,(12,0,0)),(31,(-6,-12,0)),(36,(-8,-12,0)),(44,(20,0,0)),(52,(0,0,0)),(86,(0,0,0))],
+      'h_ph_head':[(0,(0,0,0)),(24,(-8,0,0)),(35,(-6,12,0)),(44,(-12,0,0)),(52,(0,0,0)),(86,(0,0,0))]},
+      [(0,(0,0,0,0,0)),(24,(-20,45,-10,30,6)),(30,(-85,95,20,65,7)),(35,(-95,110,15,70,8)),(44,(-35,70,-30,60,10)),(52,(-8,16,-8,16,10)),(72,(-8,16,-8,16,10)),(86,(0,0,0,0,0))])
+    # Add a real running cadence to every goal. HR clips keep their original bytes/timing.
+    for clip in m['animations']:
+        name=clip['name']
+        if name not in {'ronaldo','kneeslide','mbappe','kazu','kane'}:continue
+        lead=24 if name in {'mbappe','kazu'} else 0
+        run_end=20 if name=='kneeslide' else 24
+        if lead:
+            clip['length']+=lead/20
+            for track in clip['animators'].values():
+                for key in track['keyframes']:key['time']+=lead/20
+        run={b:[] for b in ['pra_right_arm','pla_left_arm','prfa_right_forearm','plfa_left_forearm','prl_right_leg','pll_left_leg','prfl_right_foreleg','plfl_left_foreleg','pw_waist','pc_chest','h_ph_head']};root=[]
+        for t in range(run_end-2):
+            phase=t*math.tau/8;gain=min(1,t/3);swing=42*math.sin(phase)*gain
+            r,l=-swing,swing;kr=12+68*max(0,math.sin(phase+.65))*gain;kl=12+68*max(0,math.sin(phase+math.pi+.65))*gain
+            spread=4;feet=[11.25-5.625*math.cos(math.radians(spread))*(math.cos(math.radians(u))+math.cos(math.radians(u+k))) for u,k in [(r,kr),(l,kl)]]
+            root.append((t/20,(0,-min(feet)+.35*abs(math.sin(phase)),0)))
+            pose={'pra_right_arm':(swing*.9,0,7),'pla_left_arm':(-swing*.9,0,-7),'prfa_right_forearm':(-75+12*math.sin(phase),0,0),'plfa_left_forearm':(-75-12*math.sin(phase),0,0),
+                  'prl_right_leg':(r,0,spread),'pll_left_leg':(l,0,-spread),'prfl_right_foreleg':(kr,0,0),'plfl_left_foreleg':(kl,0,0),
+                  'pw_waist':(12*gain,4*math.sin(phase),0),'pc_chest':(0,-5*math.sin(phase),0),'h_ph_head':(-8*gain,0,0)}
+            for bone,value in pose.items():run[bone].append((t/20,value))
+        for bone,keys in run.items():
+            group=groups[bone];previous=clip['animators'].get(group['uuid'],{'keyframes':[]})
+            remaining=[k for k in previous['keyframes'] if k['time']>=run_end/20]
+            if not remaining:remaining=player_animator(group,[(run_end/20,(0,0,0)),(clip['length'],(0,0,0))])['keyframes']
+            previous=player_animator(group,keys);previous['keyframes']+=remaining;clip['animators'][group['uuid']]=previous
+        rt=clip['animators'][groups['player_root']['uuid']]
+        rt['keyframes']=[k for k in rt['keyframes'] if k['time']>=run_end/20]+animator(groups['player_root'],root,'position')['keyframes']
+        for track in clip['animators'].values():
+            for key in track['keyframes']:key['time']/=1.5
+            track['keyframes'].sort(key=lambda k:k['time'])
+        clip['length']/=1.5
+        # Resample floor compensation after retiming: interpolated knee angles must
+        # not leave a foot below ground between the original authored keys.
+        def channel(bone,name):
+            return [(k['time'],tuple(float(k['data_points'][0][c]) for c in 'xyz')) for k in clip['animators'][groups[bone]['uuid']]['keyframes'] if k['channel']==name]
+        rootkeys=channel('player_root','position');rkeys=channel('prl_right_leg','rotation');lkeys=channel('pll_left_leg','rotation');rk=channel('prfl_right_foreleg','rotation');lk=channel('plfl_left_foreleg','rotation');comp=[]
+        for frame in range(round(clip['length']*60)+1):
+            t=min(clip['length'],frame/60);position=sample(rootkeys,t);feet=[]
+            for upper,knee in [(rkeys,rk),(lkeys,lk)]:
+                u,_,spread=sample(upper,t);k=sample(knee,t)[0]
+                feet.append(11.25-5.625*math.cos(math.radians(spread))*(math.cos(math.radians(u))+math.cos(math.radians(u+k))))
+            position[1]=max(position[1],-min(feet));comp.append((t,position))
+        root=clip['animators'][groups['player_root']['uuid']]
+        root['keyframes']=[k for k in root['keyframes'] if k['channel']!='position']+animator(groups['player_root'],comp,'position')['keyframes'];root['keyframes'].sort(key=lambda k:k['time'])
     save('players/motionrp_performances.bbmodel',m)
 if __name__=='__main__':
     raw=Path(sys.argv[1]).read_bytes()

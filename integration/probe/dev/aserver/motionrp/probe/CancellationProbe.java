@@ -67,6 +67,13 @@ public final class CancellationProbe extends JavaPlugin implements org.bukkit.ev
    case "close" -> {var registry=BetterModel.registryOrNull(p.getUniqueId());if(registry!=null)for(var t:java.util.List.copyOf(registry.trackers()))t.close();}
    case "rotate" -> rotate.add(p.getUniqueId());
    case "unrotate" -> rotate.remove(p.getUniqueId());
+   case "performstate" -> {
+    var data=new com.google.gson.JsonObject();data.addProperty("x",p.getX());data.addProperty("y",p.getY());data.addProperty("z",p.getZ());
+    data.addProperty("gravity",p.hasGravity());data.addProperty("flight",p.getAllowFlight());data.addProperty("flying",p.isFlying());
+    data.addProperty("following",plugin.playback().followsMovement(p));data.addProperty("active",plugin.playback().active(p.getUniqueId()));
+    data.addProperty("journal",p.getPersistentDataContainer().has(new org.bukkit.NamespacedKey(plugin,"aerial_return_v1")));
+    getLogger().info("PERFORMANCE_STATE "+data);
+   }
    case "state" -> {}
    default -> {return false;}
   }

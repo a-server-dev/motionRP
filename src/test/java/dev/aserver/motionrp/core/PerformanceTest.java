@@ -17,8 +17,19 @@ class PerformanceTest {
         double last=PerformanceTravel.distance(Performance.KNEESLIDE,50)-PerformanceTravel.distance(Performance.KNEESLIDE,45);
         assertTrue(first>last && last>0);
     }
+    @Test void goalCadenceIsFasterButHrTimingIsUnchanged(){
+        for(var p:Performance.values()){
+            assertEquals(p.goal()?1.5:1.0,p.speed());
+            assertEquals((int)Math.ceil(p.ticks()/p.speed()),p.duration());
+            assertEquals(p.ticks(),p.motionTick(p.duration()));
+            if(p.goal())assertTrue(PerformanceTravel.forwardSpeed(p,3)>0);
+            else assertEquals(0,PerformanceTravel.forwardSpeed(p,3));
+        }
+        assertEquals(Performance.KANE,Performance.find("goal","harry_kane").orElseThrow());
+        assertTrue(Performance.find("hr","kane").isEmpty());
+    }
     @Test void commandCategoriesStaySeparateAndAliasesAreCaseInsensitive() {
-        assertEquals(List.of(Performance.RONALDO,Performance.KNEESLIDE,Performance.KAZU,Performance.MBAPPE),Performance.choices("goal"));
+        assertEquals(List.of(Performance.RONALDO,Performance.KNEESLIDE,Performance.KAZU,Performance.MBAPPE,Performance.KANE),Performance.choices("goal"));
         assertEquals(List.of(Performance.DESTASHA,Performance.YAMAKAWA,Performance.MATSUDA),Performance.choices("hr"));
         assertEquals(Performance.RONALDO,Performance.find("goal","SIU").orElseThrow());
         assertEquals(Performance.YAMAKAWA,Performance.find("hr","DOSUKOI").orElseThrow());

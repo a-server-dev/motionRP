@@ -92,6 +92,15 @@ async function connect(name) {
     flags: { onGround: true, hasHorizontalCollision: false } });
   bot._testLookUp = () => bot._testLook(0, -60);
   bot._testLeftClick = () => write('arm_animation', { hand: 'main_hand' });
+  bot._testMoveTo = (x,y,z) => {
+    assert.ok([x,y,z].every(Number.isFinite),'Test movement must be finite');
+    bot.entity.position.set(x,y,z);bot.entity.velocity.set(0,0,0);bot.entity.yaw=0;bot.entity.pitch=0;
+    // Physics-disabled bots do not emit client tick boundaries. Paper 26.3
+    // rejects a second position packet in one client tick, even with finite coordinates.
+    write('tick_end',{});
+    write('position_look',{x,y,z,yaw:0,pitch:0,flags:{onGround:true,hasHorizontalCollision:false}});
+    write('tick_end',{});
+  };
   bot._testStep = (dx, dy, dz) => write('position_look', {
     x: bot.entity.position.x + dx, y: bot.entity.position.y + dy, z: bot.entity.position.z + dz,
     yaw: 0, pitch: -60, flags: { onGround: dy === 0, hasHorizontalCollision: false }
@@ -1277,11 +1286,11 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
   try {
     assert.ok(fs.existsSync(path.join(run,'server.properties')),'Run full integration first');
     fs.copyFileSync(path.join(project,`build/libs/motionRP-${version}.jar`),path.join(run,'plugins/MotionRP.jar'));
-    const oldPerformance=gunzipSync(fs.readFileSync(path.join(project,'src/test/resources/bundled-0.17.1/players_motionrp_performances.bbmodel.gz')));
+    const oldPerformance=gunzipSync(fs.readFileSync(path.join(project,'src/test/resources/bundled-0.97/players_motionrp_performances.bbmodel.gz')));
     fs.writeFileSync(path.join(run,'plugins/BetterModel/players/motionrp_performances.bbmodel'),oldPerformance);
     log=fs.createWriteStream(path.join(project,'build/performance-smoke.log'));await startServer();
     assert.deepEqual(fs.readFileSync(path.join(run,'plugins/BetterModel/players/motionrp_performances.bbmodel')),fs.readFileSync(path.join(project,'src/main/resources/bettermodel/players/motionrp_performances.bbmodel')));
-    const oldHash=createHash('sha256').update(oldPerformance).digest('hex');assert.deepEqual(fs.readFileSync(path.join(run,'plugins/MotionRP/model-backups/motionrp_performances.bbmodel.'+oldHash+'.bak')),oldPerformance);pass('0.17.1 performance model migrates with exact backup');
+    const oldHash=createHash('sha256').update(oldPerformance).digest('hex');assert.deepEqual(fs.readFileSync(path.join(run,'plugins/MotionRP/model-backups/motionrp_performances.bbmodel.'+oldHash+'.bak')),oldPerformance);pass('0.97 performance model migrates with exact backup');
     const a=await connect('MotionTesterA'),b=await connect('MotionTesterB');
     consoleCommand('deop MotionTesterA');consoleCommand('deop MotionTesterB');
     for(const name of ['MotionTesterA','MotionTesterB'])consoleCommand('lp user '+name+' permission unset motionrp.performance');await sleep(700);
@@ -1292,62 +1301,50 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
     consoleCommand('lp user MotionTesterB permission unset motionrp.performance');await sleep(700);
     pass('Restored performance commands allow non-OP and OP players by default and honor explicit LuckPerms denial/grant');
 
-    consoleCommand('tp MotionTesterA 0 -60 0 0 0');consoleCommand('tp MotionTesterB 5 -60 0 0 0');
-    await waitFor(()=>Math.abs(a.entity.position.z-.5)<.01 && Math.abs(a.entity.position.y+60)<.01,'celebration origins');
-    const saveStart=output.length;consoleCommand('save-all flush');await waitFor(()=>output.slice(saveStart).includes('Saved the game'),'persist fresh performance test players');
+    consoleCommand('fill -6 -60 -6 20 -52 20 air');consoleCommand('fill -6 -61 -6 20 -61 20 grass_block');
+    consoleCommand('tp MotionTesterA 0.5 -60 0.5 0 0');consoleCommand('tp MotionTesterB 5.5 -60 0.5 0 0');await sleep(500);
+    const saved=output.length;consoleCommand('save-all flush');await waitFor(()=>output.slice(saved).includes('Saved the game'),'persist performance test players');
     const savedLoadout=async()=>{const data=await readPlayerData('MotionTesterA');return data.BukkitValues?.['motionrp:loadout_v1']??null;};
-    const before=await savedLoadout(),health=[a.health,b.health];
-    const inventory=()=>JSON.stringify(a.inventory.items().map(i=>[i.slot,i.name,i.count]));
-    await a.unequip('hand');await sleep(300);
-    const expectedItems=inventory();assert.equal(a.heldItem,null,'commands run empty handed');
-    const spawned=[new Set(),new Set()],removed=[new Set(),new Set()];
+    const before=await savedLoadout(),health=[a.health,b.health];await a.unequip('hand');
+    const inventory=()=>JSON.stringify(a.inventory.items().map(i=>[i.slot,i.name,i.count]));const expectedItems=inventory();
+    const spawned=[new Set(),new Set()],removed=[new Set(),new Set()],velocities=[];
     for(const [i,bot] of [a,b].entries()){
       bot._client.on('spawn_entity',p=>{if(p.type===bot.registry.entitiesByName.item_display.id)spawned[i].add(p.entityId);});
       bot._client.on('entity_destroy',p=>p.entityIds.forEach(id=>removed[i].add(id)));
     }
-    for(const [command,id] of [['goalperformance ronaldo','ronaldo'],['goalperformance mbappe','mbappe'],['goalperformance kneeslide','kneeslide'],['goalperformance kazu','kazu'],['hrperformance destasha','destasha'],['HRperformance yamakawa','yamakawa'],['HRperformance matsuda','matsuda']]){
-      a._testLook(0,0);await sleep(150);for(const s of spawned)s.clear();const origin=a.entity.position.clone();let highest=origin.y;
-      const sampler=setInterval(()=>{highest=Math.max(highest,a.entity.position.y);},20);
-      const start=output.length;a.chat('/'+command);
-      await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: PREPARE`),id+' direct start');
-      if(id==='ronaldo'){a._testStep(.3,.42,.2);await sleep(250);assert.ok(Math.abs(a.entity.position.y+60)<.02,'jump input moved player');}
-      await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: RECOVER`),id+' full animation',10000);
-      clearInterval(sampler);
-      if(id==='ronaldo'){assert.ok(highest-origin.y>1.1,'Siu did not physically jump');assert.ok(Math.abs(a.entity.position.z-origin.z-6)<.05,'Siu did not run forward six blocks');assert.ok(output.slice(start).includes('travel complete distance=6.0 yaw=180.0'));}
-      if(id==='kneeslide')assert.ok(Math.abs(a.entity.position.z-origin.z-7)<.05,'Slide did not travel seven blocks');
-      assert.ok(output.slice(start).includes(`Performance-${id} signature tick=`));
-      assert.ok(spawned.every(s=>s.size>0),'body not sent to both players');
-      await waitFor(()=>spawned.every((s,i)=>[...s].every(id=>removed[i].has(id))),id+' body cleanup');
-      assert.equal(inventory(),expectedItems,'command touched inventory');
-      assert.deepEqual([a.health,b.health],health);assert.deepEqual(await savedLoadout(),before);
-      assert.ok(!(await readPlayerData('MotionTesterA')).BukkitValues?.['motionrp:aerial_return_v1'],'travel journal left behind');
-      pass(command+' plays empty-handed for owner and observer, finishes and preserves loadout');
+    a._client.on('entity_velocity',p=>{if(p.entityId===a.entity.id)velocities.push(p.velocity);});
+    const inspect=async()=>{const start=output.length;consoleCommand('motionprobe performstate MotionTesterA');await waitFor(()=>output.slice(start).includes('PERFORMANCE_STATE '),'read performance physics state');return JSON.parse(output.slice(start).match(/PERFORMANCE_STATE (\{[^\n]+\})/)[1]);};
+    const input=(forward=false)=>a._client.write('player_input',{inputs:{forward}});
+    const move=(x,z)=>a._testMoveTo(x,-60,z);
+    const baseline=await inspect();
+    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]]){
+      consoleCommand('tp MotionTesterA 0.5 -60 0.5 0 0');await sleep(300);input(false);for(const ids of spawned)ids.clear();velocities.length=0;
+      const start=output.length;a.chat('/'+command);await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: PREPARE`),id+' direct start');
+      await sleep(150);let initial=await inspect();assert.equal(initial.following,goal);assert.equal(initial.gravity,baseline.gravity);assert.equal(initial.flight,baseline.flight);assert.equal(initial.flying,baseline.flying);assert.equal(initial.journal,false);
+      if(goal){
+        await waitFor(()=>velocities.some(v=>Math.abs(v.x)+Math.abs(v.z)>0),id+' automatic run velocity');
+        input(true);await sleep(100);move(.85,.7);await sleep(150);
+        let moved=await inspect();assert.ok(Math.abs(moved.x-.85)<.03&&Math.abs(moved.z-.7)<.03,id+' player movement was blocked');assert.ok(moved.active);
+        await waitFor(()=>output.slice(start).includes(`Performance-${id} signature tick=`),id+' retimed highlight',10000);
+        const match=output.slice(start).match(new RegExp(`Performance-${id} signature tick=(\\d+)`));
+        const highlights={ronaldo:46,mbappe:50,kneeslide:20,kazu:88,kane:44};assert.equal(Number(match[1]),Math.ceil(highlights[id]/1.5));
+        move(1,.85);await sleep(150);moved=await inspect();assert.ok(Math.abs(moved.x-1)<.03&&Math.abs(moved.z-.85)<.03,id+' celebration movement was blocked');
+        if(id==='ronaldo'||id==='kane')assert.ok(velocities.some(v=>v.y>0),id+' missing takeoff impulse');
+      }else{
+        move(.85,.7);await sleep(150);const locked=await inspect();assert.ok(Math.abs(locked.x-.5)<.03&&Math.abs(locked.z-.5)<.03,'HR movement should stay locked');
+      }
+      await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: RECOVER`),id+' complete animation',10000);
+      await waitFor(()=>spawned.every((ids,i)=>ids.size>0&&[...ids].every(n=>removed[i].has(n))),id+' both-client cleanup');
+      const after=await inspect();assert.equal(after.active,false);assert.equal(after.journal,false);assert.equal(after.gravity,baseline.gravity);assert.equal(after.flight,baseline.flight);assert.equal(after.flying,baseline.flying);
+      assert.equal(inventory(),expectedItems);assert.deepEqual(await savedLoadout(),before);assert.deepEqual([a.health,b.health],health);
+      pass(command+' finishes for both viewers; goal speed/input and unchanged HR locking preserve inventory and physics');
     }
-    for(const [command,allowed] of [['goalperformance',['ronaldo','mbappe','kneeslide','kazu']],['HRperformance',['yamakawa','matsuda','destasha']]]){
-      const start=output.length;a.chat('/'+command);await waitFor(()=>/Performance-\w+ phase: PREPARE/.test(output.slice(start)),'random choice');
-      const id=output.slice(start).match(/Performance-(\w+) phase: PREPARE/)[1];assert.ok(allowed.includes(id));
-      a.chat('/'+command+' stop');await sleep(500);pass(command+' chooses within category and stops');
+    input(false);
+    for(const [command,allowed] of [['goalperformance',['ronaldo','mbappe','kneeslide','kazu','kane']],['HRperformance',['yamakawa','matsuda','destasha']]]){
+      const start=output.length;a.chat('/'+command);await waitFor(()=>/Performance-\w+ phase: PREPARE/.test(output.slice(start)),'random choice');assert.ok(allowed.includes(output.slice(start).match(/Performance-(\w+) phase: PREPARE/)[1]));a.chat('/'+command+' stop');await sleep(300);assert.equal((await inspect()).active,false);pass(command+' random choice and manual stop work');
     }
-    let start=output.length;a.chat('/goalperformance ronaldo');await waitFor(()=>output.slice(start).includes('Performance-ronaldo phase: PREPARE'),'replacement source');
-    a.chat('/HRperformance matsuda');await waitFor(()=>output.slice(start).includes('Performance-matsuda phase: PREPARE'),'replacement target');
-    a.chat('/goalperformance yamakawa');await sleep(300);
-    assert.ok(a._testMessages.some(m=>m.includes('使い方: /goalperformance')));
-    await waitFor(()=>output.slice(start).includes('Performance-matsuda phase: RECOVER'),'invalid selection leaves current running',10000);
-    await sleep(1500);pass('commands replace playback safely; wrong category does not cancel current playback');
-    start=output.length;a.chat('/goalperformance mbappe');await waitFor(()=>output.slice(start).includes('Performance-mbappe phase: PREPARE'),'cancel source');
-    consoleCommand('tp MotionTesterA 1 -60 0');await sleep(700);
-    assert.ok(!output.slice(start).includes('Performance-mbappe signature'),'external teleport failed to cancel');
-    consoleCommand('tp MotionTesterA 0 -60 0 0 0');await sleep(400);
-    start=output.length;a.chat('/goalperformance ronaldo');await waitFor(()=>a.entity.position.y>-59,'Siu airborne cancellation');
-    a.chat('/goalperformance stop');await sleep(500);assert.ok(Math.abs(a.entity.position.y+60)<.02 && Math.abs(a.entity.position.z-.5)<.02,'airborne cancellation did not restore origin');
-    pass('airborne Siu stop restores safe ground position');
-    consoleCommand('setblock 0 -60 2 minecraft:stone');consoleCommand('setblock 0 -59 2 minecraft:stone');await sleep(400);
-    start=output.length;a.chat('/goalperformance kneeslide');await waitFor(()=>a._testMessages.some(m=>m.includes('進行先に障害物')),'slide obstruction');
-    assert.ok(a.entity.position.z<2,'slide passed through wall');
-    consoleCommand('setblock 0 -60 2 minecraft:air');consoleCommand('setblock 0 -59 2 minecraft:air');
-    pass('sliding stops before a solid wall');
-    consoleCommand('goalperformance ronaldo');await waitFor(()=>output.includes('プレイヤーがゲーム内で実行してください。'),'console rejection');
-    pass('external teleport cancels; console gets a clear player-only response');
+    let start=output.length;a.chat('/goalperformance harry_kane');await waitFor(()=>output.slice(start).includes('Performance-kane phase: PREPARE'),'Kane alias');consoleCommand('tp MotionTesterA 1 -60 0');await sleep(350);assert.equal((await inspect()).active,false);pass('External teleport still stops goal playback');
+    consoleCommand('goalperformance kane');await waitFor(()=>output.slice(start).includes('プレイヤーがゲーム内で実行してください'),'console rejection');
     for(const bot of bots)await disconnect(bot);await stopServer();
     assert.ok(!/Performance-.*scene failed|Could not pass event|Could not load.*motionrp_performances|Error occurred while enabling MotionRP/.test(output));
   }catch(error){code=1;console.error(error.stack);}

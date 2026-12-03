@@ -304,12 +304,12 @@ class RasenganAssetsTest {
         Map<String,JsonObject> groups=new HashMap<>();Map<String,String> names=new HashMap<>(),parents=new HashMap<>();
         for(var raw:model.getAsJsonArray("groups")){var g=raw.getAsJsonObject();String id=g.get("uuid").getAsString();groups.put(id,g);names.put(g.get("name").getAsString(),id);}
         parentTree(model.getAsJsonArray("outliner"),null,parents);
-        assertEquals(7,model.getAsJsonArray("animations").size());
+        assertEquals(8,model.getAsJsonArray("animations").size());
         for(var raw:model.getAsJsonArray("animations")){
-            var a=raw.getAsJsonObject();var p=Performance.find(a.get("name").getAsString().matches("ronaldo|mbappe|kneeslide|kazu")?"goal":"hr",a.get("name").getAsString()).orElseThrow();
-            assertEquals(p.ticks()/20.0,a.get("length").getAsDouble(),.001);
+            var a=raw.getAsJsonObject();var p=Performance.find(a.get("name").getAsString().matches("ronaldo|mbappe|kneeslide|kazu|kane")?"goal":"hr",a.get("name").getAsString()).orElseThrow();
+            assertEquals(p.ticks()/(20.0*p.speed()),a.get("length").getAsDouble(),.001);
             double highest=0;
-            for(int tick=0;tick<=p.ticks();tick++){
+            for(int tick=0;tick<=p.duration();tick++){
                 double time=tick/20.0,min=Double.POSITIVE_INFINITY;
                 for(boolean right:new boolean[]{true,false}){
                     String thigh=names.get(right?"prl_right_leg":"pll_left_leg"),shin=names.get(right?"prfl_right_foreleg":"plfl_left_foreleg");
@@ -317,9 +317,28 @@ class RasenganAssetsTest {
                     var foot=posedPoint(shin,new double[]{x,0,0},time,a,groups,parents);min=Math.min(min,foot[1]);
                 }
                 assertTrue(min>-.001,p.id()+" feet below ground at "+tick);highest=Math.max(highest,min);
-                if(p!=Performance.RONALDO && p!=Performance.MBAPPE)assertEquals(0,min,.001);
+                if(!p.goal())assertEquals(0,min,.001);
             }
-            if(p==Performance.RONALDO)assertEquals(0,highest,.001,"Physical jump must not be doubled in model");
+            if(p==Performance.RONALDO||p==Performance.KANE)assertTrue(highest<1,"Physical jump must not be doubled in model");
+            if(p.goal()){
+                int changes=0;double previous=0;
+                for(int frame=2;frame<PerformanceTravel.runEnd(p)-3;frame++){
+                    double time=frame/(20.0*p.speed());
+                    var thigh=sample(a,names.get("prl_right_leg"),"rotation",time);
+                    var arm=sample(a,names.get("pra_right_arm"),"rotation",time);
+                    var forearm=sample(a,names.get("prfa_right_forearm"),"rotation",time);
+                    if(previous*thigh[0]<0)changes++;previous=thigh[0];
+                    assertTrue(Math.abs(arm[2])<12,"Running should swing forward/back, not shrug sideways");
+                    assertTrue(Math.abs(forearm[0])>50,"Run with bent elbows");
+                }
+                assertTrue(changes>=3,"Run needs multiple alternating strides");
+            }
+            if(p==Performance.KANE){
+                double time=32/(20.0*p.speed());
+                var right=posedOrigin(names.get("prfl_right_foreleg"),time,a,groups,parents);
+                var left=posedOrigin(names.get("plfl_left_foreleg"),time,a,groups,parents);
+                assertTrue(right[1]>left[1]+2,"Kane must lift the right knee in the jump");
+            }
             if(p==Performance.KNEESLIDE)assertTrue(posedOrigin(names.get("phip_hip"),2,a,groups,parents)[1]<6,"Knees not lowered to ground");
             if(p==Performance.MBAPPE){
                 var r=posedOrigin(names.get("pri_right_item"),2,a,groups,parents);var l=posedOrigin(names.get("pli_left_item"),2,a,groups,parents);
@@ -344,22 +363,22 @@ class RasenganAssetsTest {
                 assertTrue(r[1]>head[1]+3 && l[1]>head[1]+3,"Wide V must stay above head");
             }
             if(p==Performance.KAZU){
-                assertEquals(4.5,a.get("length").getAsDouble(),.0001,"Kazu choreography should run at double speed");
+                assertEquals(3.8,a.get("length").getAsDouble(),.0001,"Kazu includes a lead-in at 1.5x speed");
                 for(int cycle=0;cycle<3;cycle++)for(int step=0;step<4;step++){
                     int frame=28+cycle*32+step*8;double[] expected=step==0?new double[]{-4,cycle==0?0:4}:step==1?new double[]{-4,-4}:step==2?new double[]{4,-4}:new double[]{4,4};
                     for(int side=0;side<2;side++){
-                        var foot=posedPoint(names.get(side==0?"prfl_right_foreleg":"plfl_left_foreleg"),new double[]{side==0?1.875:-1.875,0,0},frame/40.0,a,groups,parents);
+                        var foot=posedPoint(names.get(side==0?"prfl_right_foreleg":"plfl_left_foreleg"),new double[]{side==0?1.875:-1.875,0,0},(frame/2.0+24)/30.0,a,groups,parents);
                         assertEquals(expected[side],foot[2],.001,"Kazu must step right forward, left forward, right back, left back");
                     }
                 }
-                var forward=posedOrigin(names.get("pri_right_item"),.7,a,groups,parents);var back=posedOrigin(names.get("pri_right_item"),1.1,a,groups,parents);
+                var forward=posedOrigin(names.get("pri_right_item"),1.2666666666666666,a,groups,parents);var back=posedOrigin(names.get("pri_right_item"),1.5333333333333334,a,groups,parents);
                 assertTrue(forward[2]>7 && back[2]<-7,"Windmill must pass through front and back");
-                var up=posedOrigin(names.get("pri_right_item"),.9,a,groups,parents);var down=posedOrigin(names.get("pri_right_item"),1.3,a,groups,parents);
+                var up=posedOrigin(names.get("pri_right_item"),1.4,a,groups,parents);var down=posedOrigin(names.get("pri_right_item"),1.6666666666666667,a,groups,parents);
                 assertTrue(up[1]>down[1]+15,"Windmill must make a full shoulder circle");
-                var finish=posedOrigin(names.get("pri_right_item"),3.2,a,groups,parents);
+                var finish=posedOrigin(names.get("pri_right_item"),2.933333333333333,a,groups,parents);
                 assertTrue(finish[1]>24,"Kazu final pointing pose missing");
-                assertArrayEquals(finish,posedOrigin(names.get("pri_right_item"),3.95,a,groups,parents),.001,"Kazu final pose must visibly hold");
-                var groin=posedOrigin(names.get("phip_hip"),3.5,a,groups,parents);var left=posedOrigin(names.get("pli_left_item"),3.5,a,groups,parents);
+                assertArrayEquals(finish,posedOrigin(names.get("pri_right_item"),3.433333333333333,a,groups,parents),.001,"Kazu final pose must visibly hold");
+                var groin=posedOrigin(names.get("phip_hip"),3.1333333333333333,a,groups,parents);var left=posedOrigin(names.get("pli_left_item"),3.1333333333333333,a,groups,parents);
                 assertTrue(Math.abs(left[0]-groin[0])<1 && left[1]>groin[1]+.4 && left[1]<groin[1]+2 && left[2]<groin[2]-2,"Kazu finish left hand must rest in front of the groin");
             }
             if(p==Performance.DESTASHA){

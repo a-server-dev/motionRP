@@ -11,7 +11,7 @@ commands:
     usage: /motionrp [gui|view|accept|laststop|give|reload|configreload|status|pack]
   goalperformance:
     description: ゴールパフォーマンスを再生
-    usage: /goalperformance [ronaldo|mbappe|kneeslide|kazu|stop]
+    usage: /goalperformance [ronaldo|mbappe|kneeslide|kazu|kane|stop]
   hrperformance:
     description: ホームランパフォーマンスを再生
     usage: /hrperformance [yamakawa|matsuda|destasha|stop]
