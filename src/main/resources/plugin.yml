@@ -9,7 +9,16 @@ commands:
     description: モーションの登録・管理
     aliases: [mrp]
     usage: /motionrp [gui|view|accept|laststop|give|reload|configreload|status|pack]
+  goalperformance:
+    description: ゴールパフォーマンスを再生
+    usage: /goalperformance [ronaldo|mbappe|kneeslide|kazu|stop]
+  hrperformance:
+    description: ホームランパフォーマンスを再生
+    usage: /hrperformance [yamakawa|matsuda|destasha|stop]
 permissions:
+  motionrp.performance:
+    description: ゴール・ホームランパフォーマンスのコマンド再生・停止
+    default: true
   motionrp.use:
     description: 登録GUI・アイテム再生・表示切替・招待承諾
     default: true

@@ -1283,9 +1283,20 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
     assert.deepEqual(fs.readFileSync(path.join(run,'plugins/BetterModel/players/motionrp_performances.bbmodel')),fs.readFileSync(path.join(project,'src/main/resources/bettermodel/players/motionrp_performances.bbmodel')));
     const oldHash=createHash('sha256').update(oldPerformance).digest('hex');assert.deepEqual(fs.readFileSync(path.join(run,'plugins/MotionRP/model-backups/motionrp_performances.bbmodel.'+oldHash+'.bak')),oldPerformance);pass('0.17.1 performance model migrates with exact backup');
     const a=await connect('MotionTesterA'),b=await connect('MotionTesterB');
+    consoleCommand('deop MotionTesterA');consoleCommand('deop MotionTesterB');
+    for(const name of ['MotionTesterA','MotionTesterB'])consoleCommand('lp user '+name+' permission unset motionrp.performance');await sleep(700);
+    const checkPermission=async(command,allowed)=>{const start=b._testMessages.length;b.chat('/'+command+' invalid');await waitFor(()=>b._testMessages.slice(start).some(m=>m.includes(allowed?'使い方:':'権限がありません')),'performance permission '+command+' '+allowed);};
+    await checkPermission('goalperformance',true);consoleCommand('op MotionTesterB');await sleep(300);await checkPermission('hrperformance',true);
+    consoleCommand('lp user MotionTesterB permission set motionrp.performance false');await sleep(700);await checkPermission('goalperformance',false);await checkPermission('hrperformance',false);
+    consoleCommand('deop MotionTesterB');consoleCommand('lp user MotionTesterB permission set motionrp.performance true');await sleep(700);await checkPermission('hrperformance',true);
+    consoleCommand('lp user MotionTesterB permission unset motionrp.performance');await sleep(700);
+    pass('Restored performance commands allow non-OP and OP players by default and honor explicit LuckPerms denial/grant');
+
     consoleCommand('tp MotionTesterA 0 -60 0 0 0');consoleCommand('tp MotionTesterB 5 -60 0 0 0');
     await waitFor(()=>Math.abs(a.entity.position.z-.5)<.01 && Math.abs(a.entity.position.y+60)<.01,'celebration origins');
-    const before=(await readSaved('MotionTesterA')).loadout,health=[a.health,b.health];
+    const saveStart=output.length;consoleCommand('save-all flush');await waitFor(()=>output.slice(saveStart).includes('Saved the game'),'persist fresh performance test players');
+    const savedLoadout=async()=>{const data=await readPlayerData('MotionTesterA');return data.BukkitValues?.['motionrp:loadout_v1']??null;};
+    const before=await savedLoadout(),health=[a.health,b.health];
     const inventory=()=>JSON.stringify(a.inventory.items().map(i=>[i.slot,i.name,i.count]));
     await a.unequip('hand');await sleep(300);
     const expectedItems=inventory();assert.equal(a.heldItem,null,'commands run empty handed');
@@ -1308,8 +1319,8 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
       assert.ok(spawned.every(s=>s.size>0),'body not sent to both players');
       await waitFor(()=>spawned.every((s,i)=>[...s].every(id=>removed[i].has(id))),id+' body cleanup');
       assert.equal(inventory(),expectedItems,'command touched inventory');
-      assert.deepEqual([a.health,b.health],health);assert.deepEqual((await readSaved('MotionTesterA')).loadout,before);
-      assert.ok(!(await readSaved('MotionTesterA')).data.BukkitValues?.['motionrp:aerial_return_v1'],'travel journal left behind');
+      assert.deepEqual([a.health,b.health],health);assert.deepEqual(await savedLoadout(),before);
+      assert.ok(!(await readPlayerData('MotionTesterA')).BukkitValues?.['motionrp:aerial_return_v1'],'travel journal left behind');
       pass(command+' plays empty-handed for owner and observer, finishes and preserves loadout');
     }
     for(const [command,allowed] of [['goalperformance',['ronaldo','mbappe','kneeslide','kazu']],['HRperformance',['yamakawa','matsuda','destasha']]]){

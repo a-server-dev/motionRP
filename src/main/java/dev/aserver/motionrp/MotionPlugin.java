@@ -121,6 +121,13 @@ public final class MotionPlugin extends JavaPlugin implements CommandExecutor, T
         var command = Objects.requireNonNull(getCommand("motionrp"));
         command.setExecutor(this);
         command.setTabCompleter(this);
+        var performances=new PerformanceCommands(this);
+        getServer().getPluginManager().registerEvents(performances,this);
+        for(String name:List.of("goalperformance","hrperformance")){
+            var performanceCommand=Objects.requireNonNull(getCommand(name));
+            performanceCommand.setExecutor(performances);
+            performanceCommand.setTabCompleter(performances);
+        }
         getLogger().info("MotionRP enabled: " + catalog.motions().size() + " motion(s), 54 slots per player.");
         controllerAssets=new ControllerAssets(this);
         // BetterModel may start its initial pack before dependent plugins enable.

@@ -1,4 +1,4 @@
-# コマンドと権限（v0.96.0）
+# コマンドと権限（v0.97.0）
 
 ルートは `/motionrp`、短縮形は `/mrp` です。Minecraft標準の `/give` は変更しません。
 
@@ -20,7 +20,7 @@
 
 `motionrp.admin`（初期値OP）は `motionrp.status`・`motionrp.configreload`・`motionrp.pack` の親権限です。配布の制限は解除しません。
 
-`motionrp.use` はアイテム操作による登録・再生にも適用します。個別モーション配布（ID・個数指定）、`give all`、`fusion`・`broly`・`balse`・`emperor_penguin_2` の直接実行、および `/goalperformance`・`/hrperformance` は廃止しました。二人用はアイテムから招待します。既存アイテム・登録内容は保持します。
+`motionrp.use` はアイテム操作による登録・再生にも適用します。個別モーション配布（ID・個数指定）、`give all`、`fusion`・`broly`・`balse`・`emperor_penguin_2` の直接実行は廃止しました。二人用はアイテムから招待します。既存アイテム・登録内容は保持します。
 
 他プラグインのリソースパック表示への影響を避けるため、`reload` は一般プレイヤーから実行できず、Tab候補にも表示しません。必要な担当者だけに `motionrp.reload` を許可できます。`motionrp.admin` や `motionrp.use` からは付与しません。
 
@@ -41,3 +41,15 @@ OP／EmeraldREX91の配布資格は固定です。他の非OPに `motionrp.give.
 アップグレード後はJARを差し替えて完全再起動してください。コマンド登録の変更は `/motionrp configreload` だけでは反映されません。
 
 GUIで再生しても登録アイテムは消費しません。二人用の枠を右クリックすると近くの相手へ招待します。全種入り専用セットの内容を使う場合は、そのセットを手に持って `/motionrp gui` を実行してください。手に持たない場合は従来のプレイヤー保存の登録内容を開きます。
+
+## ゴール・HRパフォーマンス（v0.97.0で復活）
+
+すべてプレイヤー専用で、アイテム不要です。権限は `motionrp.performance`（初期値は全員）。LuckPermsで明示的に拒否されている場合はOPでも実行できません。
+
+| コマンド | 内容 |
+|---|---|
+| `/goalperformance [ronaldo\|mbappe\|kneeslide\|kazu]` | 指定したゴールパフォーマンス。省略すると4種からランダム |
+| `/hrperformance [yamakawa\|matsuda\|destasha]` | 指定したHRパフォーマンス。省略すると3種からランダム |
+| `/goalperformance stop`・`/hrperformance stop` | 自分の再生を停止 |
+
+Tab補完に対応します。従来の `/HRperformance` 表記と `siu`・`cr7`・`slide`・`knee_slide`・`dosukoi`・`atsuo` も利用可能です。
