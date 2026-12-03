@@ -322,7 +322,7 @@ class RasenganAssetsTest {
             if(p==Performance.RONALDO||p==Performance.KANE)assertTrue(highest<1,"Physical jump must not be doubled in model");
             if(p.goal()){
                 int changes=0;double previous=0;
-                for(int frame=2;frame<PerformanceTravel.runEnd(p)-3;frame++){
+                for(int frame=4;frame<PerformanceTravel.runEnd(p)-3;frame++){
                     double time=frame/(20.0*p.speed());
                     var thigh=sample(a,names.get("prl_right_leg"),"rotation",time);
                     var arm=sample(a,names.get("pra_right_arm"),"rotation",time);
@@ -331,7 +331,15 @@ class RasenganAssetsTest {
                     assertTrue(Math.abs(arm[2])<12,"Running should swing forward/back, not shrug sideways");
                     assertTrue(Math.abs(forearm[0])>50,"Run with bent elbows");
                 }
-                assertTrue(changes>=3,"Run needs multiple alternating strides");
+                assertTrue(changes>=2,"Run needs alternating strides without rapid foot shuffling");
+                Double worldFoot=null;
+                for(int frame=12;frame<=15;frame++){
+                    double time=frame/(20.0*p.speed());
+                    var foot=posedPoint(names.get("prfl_right_foreleg"),new double[]{1.875,0,0},time,a,groups,parents);
+                    assertEquals(0,foot[1],.03,"Support foot should stay grounded during stance");
+                    double point=foot[2]-PerformanceTravel.distance(p,frame)*16;
+                    if(worldFoot!=null)assertEquals(worldFoot,point,.06,"Planted foot must not slide as the actor advances");worldFoot=point;
+                }
             }
             if(p==Performance.KANE){
                 double time=32/(20.0*p.speed());
