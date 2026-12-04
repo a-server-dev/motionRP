@@ -29,5 +29,5 @@ if __name__=='__main__':
     m=json.loads((ROOT/'src/main/resources/bettermodel/players/motionrp_performances.bbmodel').read_text());frames=[]
     for tick in range(76):
         canvas=Image.new('RGB',(620,400));canvas.paste(frame(m,'kane',tick),(0,0));canvas.paste(frame(m,'ronaldo',tick),(310,0));frames.append(canvas)
-    path=ROOT/'docs/previews/goal-performances-v0992.gif';path.parent.mkdir(parents=True,exist_ok=True)
+    path=ROOT/'docs/previews/goal-performances-v0993.gif';path.parent.mkdir(parents=True,exist_ok=True)
     frames[0].save(path,save_all=True,append_images=frames[1:]+[frames[-1]]*12,duration=50,loop=0,optimize=True);print(path)

@@ -1,7 +1,7 @@
 plugins { id 'java' }
 
 group = 'dev.aserver.motionrp'
-version = '0.99.2'
+version = '0.99.3'
 
 repositories {
     mavenCentral()

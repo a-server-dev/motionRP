@@ -319,7 +319,10 @@ class RasenganAssetsTest {
                 assertTrue(min>-.001,p.id()+" feet below ground at "+tick);highest=Math.max(highest,min);
                 if(!p.goal())assertEquals(0,min,.001);
             }
-            if(p==Performance.RONALDO)assertTrue(highest<1,"Physical jump must not be doubled in model");
+            if(p==Performance.RONALDO){
+                assertTrue(highest<3,"Sprint flight should stay small, without duplicating the physical jump");
+                for(int frame=24;frame<=46;frame++)assertTrue(sample(a,names.get("player_root"),"position",frame/(20.0*p.speed()))[1]<=.001,"Model root must not add a second upward jump");
+            }
             if(p.goal()){
                 int changes=0;double previous=0;
                 for(int frame=4;frame<PerformanceTravel.runEnd(p)-3;frame++){
@@ -332,8 +335,13 @@ class RasenganAssetsTest {
                     assertTrue(Math.abs(forearm[0])>50,"Run with bent elbows");
                 }
                 assertTrue(changes>=2,"Run needs alternating strides without rapid foot shuffling");
+                double lean=sample(a,names.get("pw_waist"),"rotation",10/(20.0*p.speed()))[0]+sample(a,names.get("pc_chest"),"rotation",10/(20.0*p.speed()))[0];
+                assertTrue(lean<-24,"Sprint should lean forward rather than jogging upright");
+                double swing=0;
+                for(int frame=4;frame<17;frame++)swing=Math.max(swing,Math.abs(sample(a,names.get("pra_right_arm"),"rotation",frame/(20.0*p.speed()))[0]));
+                assertTrue(swing>40,"Sprint needs a strong opposing arm swing");
                 Double worldFoot=null;
-                for(int frame=12;frame<=15;frame++){
+                for(int frame=11;frame<=14;frame++){
                     double time=frame/(20.0*p.speed());
                     var foot=posedPoint(names.get("prfl_right_foreleg"),new double[]{1.875,0,0},time,a,groups,parents);
                     assertEquals(0,foot[1],.03,"Support foot should stay grounded during stance");

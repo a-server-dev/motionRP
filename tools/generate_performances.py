@@ -142,14 +142,14 @@ def generate(rig):
             for track in clip['animators'].values():
                 for key in track['keyframes']:key['time']+=lead/20
         run={b:[] for b in ['pra_right_arm','pla_left_arm','prfa_right_forearm','plfa_left_forearm','prl_right_leg','pll_left_leg','prfl_right_foreleg','plfl_left_foreleg','pw_waist','pc_chest','h_ph_head']};root=[]
-        # Five footfalls/second at the retained 1.5x playback speed. During the
-        # 35% stance phase a planted foot moves back at the actor's run speed.
-        period=12;stance=.35;extent=5.04 if name=='kneeslide' else 5.6
+        # Full sprint: match the stance sweep to 0.31 blocks/tick, with longer
+        # flight and stronger opposing arm drive. Overall playback remains 1.5x.
+        period=11;stance=.30;extent=.31*16*(period/1.5)*stance/2
         leg=5.625;contact_hip=math.sqrt((2*leg*math.cos(math.radians(10)))**2-extent**2)
         def foot(phase):
             if phase<stance:return -extent+2*extent*phase/stance,0
             f=(phase-stance)/(1-stance);ease=f*f*(3-2*f)
-            return extent*(1-2*ease),3.5*math.sin(math.pi*f)
+            return extent*(1-2*ease),4.4*math.sin(math.pi*f)
         for t in range(run_end-2):
             phase=(t/period)%1;gain=min(1,t/3)
             rp,lp=phase,(phase+.5)%1
@@ -170,11 +170,11 @@ def generate(rig):
                 thigh=math.atan2(z,vertical)-bend/2;angles.append((math.degrees(thigh),math.degrees(bend)))
             (r,kr),(l,kl)=angles
             beat=math.sin(math.tau*phase)*gain
-            amplitude=48 if name=='kane' else 30
+            amplitude=56 if name=='kane' else 46
             pose={'pra_right_arm':(-z_r/extent*amplitude*gain,0,5*gain),'pla_left_arm':(-z_l/extent*amplitude*gain,0,-5*gain),
-                  'prfa_right_forearm':((-68+8*math.sin(math.tau*phase))*gain,0,0),'plfa_left_forearm':((-68-8*math.sin(math.tau*phase))*gain,0,0),
+                  'prfa_right_forearm':((-80+10*math.sin(math.tau*phase))*gain,0,0),'plfa_left_forearm':((-80-10*math.sin(math.tau*phase))*gain,0,0),
                   'prl_right_leg':(r,0,spread),'pll_left_leg':(l,0,-spread),'prfl_right_foreleg':(kr,0,0),'plfl_left_foreleg':(kl,0,0),
-                  'pw_waist':(14*gain,2*beat,0),'pc_chest':(0,-2*beat,0),'h_ph_head':(-8*gain,0,0)}
+                  'pw_waist':(22*gain,3*beat,0),'pc_chest':(5*gain,-3*beat,0),'h_ph_head':(-14*gain,0,0)}
             for bone,value in pose.items():run[bone].append((t/20,value))
         for bone,keys in run.items():
             group=groups[bone];previous=clip['animators'].get(group['uuid'],{'keyframes':[]})

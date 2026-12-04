@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PerformanceTest {
     @Test void travelRunsThenJumpsAndTurnsWhileSlidingDecelerates(){
-        assertEquals(4,PerformanceTravel.distance(Performance.RONALDO,24),.001);
+        assertEquals(4.96,PerformanceTravel.distance(Performance.RONALDO,24),.001);
         assertEquals(0,PerformanceTravel.height(Performance.RONALDO,24));
         assertEquals(1.2,PerformanceTravel.height(Performance.RONALDO,35),.001);
-        assertEquals(6,PerformanceTravel.distance(Performance.RONALDO,46),.001);
+        assertEquals(6.96,PerformanceTravel.distance(Performance.RONALDO,46),.001);
         assertEquals(0,PerformanceTravel.height(Performance.RONALDO,46));
         assertEquals(180,PerformanceTravel.yaw(Performance.RONALDO,112));
-        assertEquals(7,PerformanceTravel.distance(Performance.KNEESLIDE,50),.001);
+        assertEquals(8.133333,PerformanceTravel.distance(Performance.KNEESLIDE,50),.001);
         double first=PerformanceTravel.distance(Performance.KNEESLIDE,25)-PerformanceTravel.distance(Performance.KNEESLIDE,20);
         double last=PerformanceTravel.distance(Performance.KNEESLIDE,50)-PerformanceTravel.distance(Performance.KNEESLIDE,45);
         assertTrue(first>last && last>0);
@@ -22,7 +22,7 @@ class PerformanceTest {
             assertEquals(p.goal()?1.5:1.0,p.speed());
             assertEquals((int)Math.ceil(p.ticks()/p.speed()),p.duration());
             assertEquals(p.ticks(),p.motionTick(p.duration()));
-            if(p.goal())assertTrue(PerformanceTravel.forwardSpeed(p,3)>0);
+            if(p.goal()){assertEquals(.31,PerformanceTravel.forwardSpeed(p,3),.0001);assertTrue(PerformanceTravel.forwardSpeed(p,0)<PerformanceTravel.forwardSpeed(p,3));}
             else assertEquals(0,PerformanceTravel.forwardSpeed(p,3));
         }
         assertEquals(Performance.KANE,Performance.find("goal","harry_kane").orElseThrow());

@@ -1286,11 +1286,11 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
   try {
     assert.ok(fs.existsSync(path.join(run,'server.properties')),'Run full integration first');
     fs.copyFileSync(path.join(project,`build/libs/motionRP-${version}.jar`),path.join(run,'plugins/MotionRP.jar'));
-    const oldPerformance=gunzipSync(fs.readFileSync(path.join(project,'src/test/resources/bundled-0.99.1/players_motionrp_performances.bbmodel.gz')));
+    const oldPerformance=gunzipSync(fs.readFileSync(path.join(project,'src/test/resources/bundled-0.99.2/players_motionrp_performances.bbmodel.gz')));
     fs.writeFileSync(path.join(run,'plugins/BetterModel/players/motionrp_performances.bbmodel'),oldPerformance);
     log=fs.createWriteStream(path.join(project,'build/performance-smoke.log'));await startServer();
     assert.deepEqual(fs.readFileSync(path.join(run,'plugins/BetterModel/players/motionrp_performances.bbmodel')),fs.readFileSync(path.join(project,'src/main/resources/bettermodel/players/motionrp_performances.bbmodel')));
-    const oldHash=createHash('sha256').update(oldPerformance).digest('hex');assert.deepEqual(fs.readFileSync(path.join(run,'plugins/MotionRP/model-backups/motionrp_performances.bbmodel.'+oldHash+'.bak')),oldPerformance);pass('0.99.1 performance model migrates with exact backup');
+    const oldHash=createHash('sha256').update(oldPerformance).digest('hex');assert.deepEqual(fs.readFileSync(path.join(run,'plugins/MotionRP/model-backups/motionrp_performances.bbmodel.'+oldHash+'.bak')),oldPerformance);pass('0.99.2 performance model migrates with exact backup');
     const a=await connect('MotionTesterA'),b=await connect('MotionTesterB');
     consoleCommand('deop MotionTesterA');consoleCommand('deop MotionTesterB');
     for(const name of ['MotionTesterA','MotionTesterB'])consoleCommand('lp user '+name+' permission unset motionrp.performance');await sleep(700);
@@ -1322,7 +1322,7 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
       const start=output.length;a.chat('/'+command);await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: PREPARE`),id+' direct start');
       await sleep(150);let initial=await inspect();assert.equal(initial.following,goal);assert.equal(initial.gravity,baseline.gravity);assert.equal(initial.flight,baseline.flight);assert.equal(initial.flying,baseline.flying);assert.equal(initial.journal,false);
       if(goal){
-        await waitFor(()=>velocities.some(v=>Math.abs(v.x)+Math.abs(v.z)>0),id+' automatic run velocity');
+        await waitFor(()=>velocities.some(v=>Math.hypot(v.x,v.z)>.28),id+' full sprint velocity');
         input(true);await sleep(100);move(.85,.7);await sleep(150);
         let moved=await inspect();assert.ok(Math.abs(moved.x-.85)<.03&&Math.abs(moved.z-.7)<.03,id+' player movement was blocked');assert.ok(moved.active);
         await waitFor(()=>output.slice(start).includes(`Performance-${id} signature tick=`),id+' retimed highlight',10000);
