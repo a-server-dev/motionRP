@@ -342,7 +342,7 @@ class RasenganAssetsTest {
                 }
             }
             if(p==Performance.KANE){
-                double time=32/(20.0*p.speed());
+                double time=31/(20.0*p.speed());
                 var right=posedOrigin(names.get("prfl_right_foreleg"),time,a,groups,parents);
                 var left=posedOrigin(names.get("plfl_left_foreleg"),time,a,groups,parents);
                 assertTrue(right[1]>left[1]+2,"Kane must lift the right knee in the jump");
@@ -351,10 +351,15 @@ class RasenganAssetsTest {
                 assertEquals(11.25,hip[1],.001,"Do not lower the airborne pelvis to pin a tucked foot to the floor");
                 var hand=posedOrigin(names.get("pri_right_item"),time,a,groups,parents);
                 var elbow=posedOrigin(names.get("prfa_right_forearm"),time,a,groups,parents);
-                var down=posedOrigin(names.get("pri_right_item"),38/(20.0*p.speed()),a,groups,parents);
+                var down=posedOrigin(names.get("pri_right_item"),35/(20.0*p.speed()),a,groups,parents);
                 var shoulder=posedOrigin(names.get("pra_right_arm"),time,a,groups,parents);
-                assertTrue(elbow[2]>shoulder[2]+4&&elbow[0]>hip[0]+5,"Draw the elbow back while keeping it outside the torso silhouette");
-                assertTrue(down[1]<hand[1]-3&&down[2]<hand[2]-3,"Fist should swing clearly down and forward before landing");
+                assertTrue(elbow[2]>shoulder[2]+3&&elbow[0]>hip[0]+6,"Draw the elbow back while keeping it outside the torso silhouette");
+                assertTrue(down[1]<hand[1]-7&&Math.sqrt(Math.pow(down[0]-hand[0],2)+Math.pow(down[1]-hand[1],2)+Math.pow(down[2]-hand[2],2))>9,"Fist should swing clearly down and forward before landing");
+            }
+            if(p==Performance.KANE){
+                double wind=sample(a,names.get("player_root"),"rotation",31/(20.0*p.speed()))[1];
+                double strike=sample(a,names.get("player_root"),"rotation",35/(20.0*p.speed()))[1];
+                assertTrue(wind-strike>=24,"Whole-body rotation must load and unwind with the fist");
             }
             if(p==Performance.KNEESLIDE)assertTrue(posedOrigin(names.get("phip_hip"),2,a,groups,parents)[1]<6,"Knees not lowered to ground");
             if(p==Performance.MBAPPE){

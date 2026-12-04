@@ -3,7 +3,7 @@ package dev.aserver.motionrp.core;
 /** Distances and jump height in blocks; the model supplies limbs, not duplicate travel. */
 public final class PerformanceTravel {
     private PerformanceTravel() {}
-    public static int runEnd(Performance p){return !p.goal()?0:p==Performance.KNEESLIDE?20:24;}
+    public static int runEnd(Performance p){return !p.goal()?0:p==Performance.KNEESLIDE||p==Performance.KANE?20:24;}
     public static double forwardSpeed(Performance p,int elapsed){double t=elapsed*p.speed();if(t>=end(p))return 0;return Math.max(0,distance(p,t+p.speed())-distance(p,t));}
     public static int end(Performance p){return p==Performance.RONALDO?46:p==Performance.KNEESLIDE?50:p==Performance.KANE?40:runEnd(p);}
     public static double distance(Performance p,double tick){
