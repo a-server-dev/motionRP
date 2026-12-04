@@ -299,14 +299,38 @@ class RasenganAssetsTest {
         }
     }
 
+    @Test void failedSlidePreservesReleasedClipsAndPivotsBeforeSpilling() throws Exception {
+        var model=read("players/motionrp_performances.bbmodel");
+        try(var in=new java.util.zip.GZIPInputStream(Objects.requireNonNull(getClass().getResourceAsStream("/bundled-0.99.3/players_motionrp_performances.bbmodel.gz")))){
+            var old=JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("animations");
+            for(int i=0;i<old.size();i++)assertEquals(old.get(i),model.getAsJsonArray("animations").get(i),"Released celebration changed");
+        }
+        Map<String,JsonObject> groups=new HashMap<>();Map<String,String> names=new HashMap<>(),parents=new HashMap<>();
+        for(var raw:model.getAsJsonArray("groups")){var g=raw.getAsJsonObject();String id=g.get("uuid").getAsString();groups.put(id,g);names.put(g.get("name").getAsString(),id);}
+        parentTree(model.getAsJsonArray("outliner"),null,parents);
+        var a=model.getAsJsonArray("animations").get(8).getAsJsonObject();String knee=names.get("prfl_right_foreleg");
+        double start=posedOrigin(knee,24/20.0,a,groups,parents)[2];
+        for(int tick=24;tick<=28;tick++)assertEquals(start,posedOrigin(knee,tick/20.0,a,groups,parents)[2],.05,"Knee slid while catching");
+        assertTrue(posedOrigin(knee,34/20.0,a,groups,parents)[1]>18,"Rear legs should kick up after the catch");
+        assertTrue(posedOrigin(names.get("phip_hip"),40/20.0,a,groups,parents)[1]<8,"Body should settle after landing");
+        for(int tick=24;tick<=72;tick++)for(var raw:model.getAsJsonArray("elements")){
+            var e=raw.getAsJsonObject();if(!e.get("name").getAsString().equals("skin"))continue;
+            String parent=parents.get(e.get("uuid").getAsString());if(parent==null)continue;
+            for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){
+                double[] point={e.getAsJsonArray(x==0?"from":"to").get(0).getAsDouble(),e.getAsJsonArray(y==0?"from":"to").get(1).getAsDouble(),e.getAsJsonArray(z==0?"from":"to").get(2).getAsDouble()};
+                assertTrue(posedPoint(parent,point,tick/20.0,a,groups,parents)[1]>-.12,"Skin below floor at "+tick);
+            }
+        }
+    }
+
     @Test void celebrationsKeepFeetPlantedAndHaveDistinctSignaturePoses() throws Exception {
         var model=read("players/motionrp_performances.bbmodel");
         Map<String,JsonObject> groups=new HashMap<>();Map<String,String> names=new HashMap<>(),parents=new HashMap<>();
         for(var raw:model.getAsJsonArray("groups")){var g=raw.getAsJsonObject();String id=g.get("uuid").getAsString();groups.put(id,g);names.put(g.get("name").getAsString(),id);}
         parentTree(model.getAsJsonArray("outliner"),null,parents);
-        assertEquals(8,model.getAsJsonArray("animations").size());
+        assertEquals(9,model.getAsJsonArray("animations").size());
         for(var raw:model.getAsJsonArray("animations")){
-            var a=raw.getAsJsonObject();var p=Performance.find(a.get("name").getAsString().matches("ronaldo|mbappe|kneeslide|kazu|kane")?"goal":"hr",a.get("name").getAsString()).orElseThrow();
+            var a=raw.getAsJsonObject();var p=Performance.find(a.get("name").getAsString().matches("ronaldo|mbappe|kneeslide|kneeslide_fail|kazu|kane")?"goal":"hr",a.get("name").getAsString()).orElseThrow();
             assertEquals(p.ticks()/(20.0*p.speed()),a.get("length").getAsDouble(),.001);
             double highest=0;
             for(int tick=0;tick<=p.duration();tick++){
@@ -484,7 +508,7 @@ class RasenganAssetsTest {
             String id = group.get("uuid").getAsString();
             if (parent != null) parents.put(id, parent);
             parentTree(group.getAsJsonArray("children"), id, parents);
-        }
+        } else if(parent!=null)parents.put(node.getAsString(),parent);
     }
 
     double[] posedOrigin(String id, double time, JsonObject animation, Map<String, JsonObject> groups, Map<String, String> parents) {

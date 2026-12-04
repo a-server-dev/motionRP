@@ -6,6 +6,7 @@ import java.util.*;
 public enum Performance {
     RONALDO("goal","ronaldo","ロナウド：Siu",112,46),
     KNEESLIDE("goal","kneeslide","膝スライディング",100,20),
+    KNEESLIDE_FAIL("goal","kneeslide_fail","膝スライディング：失敗",108,36),
     KAZU("goal","kazu","カズダンス",114,88),
     DESTASHA("hr","destasha","ベイスターズ：デスターシャ",112,48),
     MBAPPE("goal","mbappe","エムバペ：腕組み",124,50),
@@ -21,5 +22,5 @@ public enum Performance {
     public int motionTick(int elapsed){return Math.min(ticks,(int)Math.floor(elapsed*speed()));}
     public String category(){return category;}public String id(){return id;}public String label(){return label;}public int ticks(){return ticks;}public int highlight(){return highlight;}
     public static List<Performance> choices(String category){return Arrays.stream(values()).filter(p->p.category.equals(category)).toList();}
-    public static Optional<Performance> find(String category,String id){String key=id.toLowerCase(Locale.ROOT);key=switch(key){case "harry_kane","harrykane"->"kane";case "slide","knee_slide"->"kneeslide";case "cr7","siu"->"ronaldo";case "dosukoi"->"yamakawa";case "atsuo"->"matsuda";default->key;};String selected=key;return choices(category).stream().filter(p->p.id.equals(selected)).findFirst();}
+    public static Optional<Performance> find(String category,String id){String key=id.toLowerCase(Locale.ROOT);key=switch(key){case "harry_kane","harrykane"->"kane";case "slide","knee_slide"->"kneeslide";case "slide_fail","knee_slide_fail"->"kneeslide_fail";case "cr7","siu"->"ronaldo";case "dosukoi"->"yamakawa";case "atsuo"->"matsuda";default->key;};String selected=key;return choices(category).stream().filter(p->p.id.equals(selected)).findFirst();}
 }

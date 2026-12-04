@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Eight command-only celebrations, with the player's own skin and planted hip/foot joints."""
+"""Command-only celebrations, with the player's own skin and planted hip/foot joints."""
 import sys
 sys.dont_write_bytecode=True
 import copy,hashlib,json,math
@@ -201,6 +201,8 @@ def generate(rig):
             position[1]=max(position[1],-min(feet));comp.append((t,position))
         root=clip['animators'][groups['player_root']['uuid']]
         root['keyframes']=[k for k in root['keyframes'] if k['channel']!='position']+animator(groups['player_root'],comp,'position')['keyframes'];root['keyframes'].sort(key=lambda k:k['time'])
+    from kneeslide_failure import add_failure
+    add_failure(m,sample)
     save('players/motionrp_performances.bbmodel',m)
 if __name__=='__main__':
     raw=Path(sys.argv[1]).read_bytes()

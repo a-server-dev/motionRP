@@ -24,10 +24,12 @@ final class PerformanceScene extends SummonScene {
     @Override void update(){
         int time=performance.motionTick(tick);
         if(performance.goal())moveActor(time);
-        if(performance==Performance.KNEESLIDE && time>=20 && time<=50 && tick%2==0){
+        if((performance==Performance.KNEESLIDE || performance==Performance.KNEESLIDE_FAIL) && time>=20 && time<=(performance==Performance.KNEESLIDE_FAIL?66:50) && tick%2==0){
             Location floor=owner.getLocation().clone().subtract(0,.1,0);var block=floor.getBlock();
             if(block.getType().isSolid())for(Player viewer:audience.players())viewer.spawnParticle(Particle.BLOCK,owner.getLocation(),5,.2,.05,.2,.02,block.getBlockData());
         }
+        if(performance==Performance.KNEESLIDE_FAIL && crossed(time,36)){particle(owner.getLocation(),Particle.CLOUD,8,.15,.015);sound(owner.getLocation(),Sound.BLOCK_GRASS_BREAK,.65f,.65f);trace("knee catches tick="+tick);}
+        if(performance==Performance.KNEESLIDE_FAIL && crossed(time,57))sound(owner.getLocation(),Sound.ENTITY_PLAYER_SMALL_FALL,.7f,.8f);
         body.update(TrackerUpdateAction.togglePart(false),b->java.util.Set.of("pri_right_item","pli_left_item").contains(b.name().rawName()));
         if(crossed(time,performance.highlight()) || (performance==Performance.YAMAKAWA && crossed(time,52))){
             if(performance==Performance.RONALDO || performance==Performance.MBAPPE || performance==Performance.KANE || performance==Performance.YAMAKAWA){particle(owner.getLocation(),Particle.CLOUD,6,.2,.02);sound(owner.getLocation(),Sound.ENTITY_PLAYER_SMALL_FALL,.65f,.9f);}
