@@ -1313,11 +1313,32 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
       bot._client.on('entity_destroy',p=>p.entityIds.forEach(id=>removed[i].add(id)));
     }
     a._client.on('entity_velocity',p=>{if(p.entityId===a.entity.id)velocities.push(p.velocity);});
-    const inspect=async()=>{const start=output.length;consoleCommand('motionprobe performstate MotionTesterA');await waitFor(()=>output.slice(start).includes('PERFORMANCE_STATE '),'read performance physics state');return JSON.parse(output.slice(start).match(/PERFORMANCE_STATE (\{[^\n]+\})/)[1]);};
+    const inspect=async(name='MotionTesterA')=>{const start=output.length;consoleCommand('motionprobe performstate '+name);await waitFor(()=>output.slice(start).includes('PERFORMANCE_STATE '),'read performance physics state');return JSON.parse(output.slice(start).match(/PERFORMANCE_STATE (\{[^\n]+\})/)[1]);};
     const input=(forward=false)=>a._client.write('player_input',{inputs:{forward}});
     const move=(x,z)=>a._testMoveTo(x,-60,z);
     const baseline=await inspect();
-    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kneeslide_fail','kneeslide_fail',true],['probe:crash','kneeslide_fail',true],['probe:land','kneeslide_fail',true],['probe:trip','kneeslide_fail',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]].filter(([,id])=>!process.env.MOTIONRP_PERFORMANCE_ID||id===process.env.MOTIONRP_PERFORMANCE_ID)){
+    if(process.env.MOTIONRP_GOAL_CHAT_ONLY==='1'){
+      let start=output.length;
+      consoleCommand('motionprobe goalwrong MotionTesterA');consoleCommand('motionprobe goalactionbar MotionTesterA');a.chat('GOAL! 得点者: MotionTesterA');
+      await sleep(700);assert.equal((await inspect()).active,false);assert.equal((await inspect('MotionTesterB')).active,false);
+      assert.ok(!/Performance-\w+ phase: PREPARE/.test(output.slice(start)),'Other scorer, actionbar or player chat triggered a goal');
+      start=output.length;const messageStart=a._testMessages.length;consoleCommand('motionprobe goalbroadcast MotionTesterA');
+      await waitFor(()=>/Performance-\w+ phase: PREPARE/.test(output.slice(start)),'automatic scorer celebration');
+      const chosen=output.slice(start).match(/Performance-(\w+) phase: PREPARE/)[1];assert.ok(['ronaldo','mbappe','kneeslide','kneeslide_fail','kazu','kane'].includes(chosen));
+      assert.equal((await inspect()).following,true);assert.equal((await inspect('MotionTesterB')).active,false);
+      assert.ok(a._testMessages.slice(messageStart).some(m=>m.includes('GOAL!')&&m.includes('MotionTesterA')),'Announcement was altered or swallowed');
+      await sleep(5500);assert.equal((await inspect()).active,false,'automatic goal did not end');
+      assert.equal((output.slice(start).match(/phase: PREPARE/g)||[]).length,1,'Duplicate delivery restarted the celebration');
+      assert.equal(inventory(),expectedItems);assert.deepEqual([a.health,b.health],health);
+      consoleCommand('lp user MotionTesterA permission set motionrp.performance false');await sleep(700);start=output.length;
+      consoleCommand('motionprobe goalpersonal MotionTesterA');await sleep(700);assert.equal((await inspect()).active,false);assert.ok(!/Performance-\w+ phase: PREPARE/.test(output.slice(start)),'Explicit permission denial ignored');
+      consoleCommand('lp user MotionTesterA permission unset motionrp.performance');await sleep(700);start=output.length;
+      consoleCommand('motionprobe goalpersonal MotionTesterA');await waitFor(()=>/Performance-\w+ phase: PREPARE/.test(output.slice(start)),'later personal goal notification');
+      a.chat('/goalperformance stop');await sleep(350);assert.equal((await inspect()).active,false);
+      assert.ok(!/Automatic goal celebrations unavailable|Could not observe goal announcements/.test(output),'Goal observer failed to attach');
+      pass('Goal system notifications trigger only their scorer, deduplicate delivery, preserve chat, respect permissions, and accept later goals');
+    }
+    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kneeslide_fail','kneeslide_fail',true],['probe:crash','kneeslide_fail',true],['probe:land','kneeslide_fail',true],['probe:trip','kneeslide_fail',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]].filter(([,id])=>process.env.MOTIONRP_GOAL_CHAT_ONLY!=='1'&&(!process.env.MOTIONRP_PERFORMANCE_ID||id===process.env.MOTIONRP_PERFORMANCE_ID))){
       consoleCommand('tp MotionTesterA 0.5 -60 0.5 0 0');await sleep(300);input(false);for(const ids of spawned)ids.clear();velocities.length=0;
       const start=output.length;if(command.startsWith('probe:'))consoleCommand('motionprobe performvariant_'+command.slice(6)+' MotionTesterA');else a.chat('/'+command);await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: PREPARE`),id+' direct start');
       await sleep(150);let initial=await inspect();assert.equal(initial.following,goal);assert.equal(initial.gravity,baseline.gravity);assert.equal(initial.flight,baseline.flight);assert.equal(initial.flying,baseline.flying);assert.equal(initial.journal,false);

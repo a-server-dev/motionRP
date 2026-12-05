@@ -73,6 +73,13 @@ public final class CancellationProbe extends JavaPlugin implements org.bukkit.ev
     String animation=performance.animation(switch(variant){case "land"->1;case "trip"->2;default->0;});
     plugin.playback().play(p,new dev.aserver.motionrp.MotionCatalog.Definition("performance_"+performance.id(),performance.label(),performance.MODEL,animation,performance.duration()+10,null,"performance"));
    }
+   case "goalbroadcast" -> {
+    var message=net.kyori.adventure.text.Component.text("GOAL! ",net.kyori.adventure.text.format.NamedTextColor.GOLD).append(net.kyori.adventure.text.Component.text("得点者: "+p.getName()));
+    Bukkit.broadcast(message);p.sendMessage(message); // duplicate delivery must not restart the scorer
+   }
+   case "goalpersonal" -> p.sendMessage(net.kyori.adventure.text.Component.text("GOAL! 得点者: "+p.getName()));
+   case "goalwrong" -> p.sendMessage(net.kyori.adventure.text.Component.text("GOAL! 得点者: MotionTesterB"));
+   case "goalactionbar" -> p.sendActionBar(net.kyori.adventure.text.Component.text("GOAL! 得点者: "+p.getName()));
    case "performstate" -> {
     var data=new com.google.gson.JsonObject();data.addProperty("x",p.getX());data.addProperty("y",p.getY());data.addProperty("z",p.getZ());
     data.addProperty("gravity",p.hasGravity());data.addProperty("flight",p.getAllowFlight());data.addProperty("flying",p.isFlying());
