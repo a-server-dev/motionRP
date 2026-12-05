@@ -6,7 +6,7 @@ import java.util.*;
 public enum Performance {
     RONALDO("goal","ronaldo","ロナウド：Siu",112,46),
     KNEESLIDE("goal","kneeslide","膝スライディング",100,20),
-    KNEESLIDE_FAIL("goal","kneeslide_fail","膝スライディング：失敗",108,36),
+    KNEESLIDE_FAIL("goal","kneeslide_fail","膝スライディング：失敗",108,28),
     KAZU("goal","kazu","カズダンス",114,88),
     DESTASHA("hr","destasha","ベイスターズ：デスターシャ",112,48),
     MBAPPE("goal","mbappe","エムバペ：腕組み",124,50),

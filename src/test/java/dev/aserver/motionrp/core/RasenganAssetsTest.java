@@ -301,19 +301,20 @@ class RasenganAssetsTest {
 
     @Test void failedSlidePreservesReleasedClipsAndPivotsBeforeSpilling() throws Exception {
         var model=read("players/motionrp_performances.bbmodel");
-        try(var in=new java.util.zip.GZIPInputStream(Objects.requireNonNull(getClass().getResourceAsStream("/bundled-0.99.3/players_motionrp_performances.bbmodel.gz")))){
+        try(var in=new java.util.zip.GZIPInputStream(Objects.requireNonNull(getClass().getResourceAsStream("/bundled-0.99.4/players_motionrp_performances.bbmodel.gz")))){
             var old=JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("animations");
-            for(int i=0;i<old.size();i++)assertEquals(old.get(i),model.getAsJsonArray("animations").get(i),"Released celebration changed");
+            for(int i=0;i<8;i++)assertEquals(old.get(i),model.getAsJsonArray("animations").get(i),"Released celebration changed");
         }
         Map<String,JsonObject> groups=new HashMap<>();Map<String,String> names=new HashMap<>(),parents=new HashMap<>();
         for(var raw:model.getAsJsonArray("groups")){var g=raw.getAsJsonObject();String id=g.get("uuid").getAsString();groups.put(id,g);names.put(g.get("name").getAsString(),id);}
         parentTree(model.getAsJsonArray("outliner"),null,parents);
         var a=model.getAsJsonArray("animations").get(8).getAsJsonObject();String knee=names.get("prfl_right_foreleg");
-        double start=posedOrigin(knee,24/20.0,a,groups,parents)[2];
-        for(int tick=24;tick<=28;tick++)assertEquals(start,posedOrigin(knee,tick/20.0,a,groups,parents)[2],.05,"Knee slid while catching");
-        assertTrue(posedOrigin(knee,34/20.0,a,groups,parents)[1]>18,"Rear legs should kick up after the catch");
-        assertTrue(posedOrigin(names.get("phip_hip"),40/20.0,a,groups,parents)[1]<8,"Body should settle after landing");
-        for(int tick=24;tick<=72;tick++)for(var raw:model.getAsJsonArray("elements")){
+        double start=posedOrigin(knee,19/20.0,a,groups,parents)[2];
+        for(int tick=19;tick<=23;tick++)assertEquals(start,posedOrigin(knee,tick/20.0,a,groups,parents)[2],.05,"Knee slid while catching");
+        assertEquals(-360,sample(a,names.get("player_root"),"rotation",38/20.0)[0],.001,"Complete one forward revolution");
+        assertEquals(-360,sample(a,names.get("player_root"),"rotation",72/20.0)[0],.001,"Never rewind after landing");
+        assertTrue(posedOrigin(names.get("phip_hip"),40/20.0,a,groups,parents)[1]<9,"Crouch should absorb the landing");
+        for(int tick=19;tick<=72;tick++)for(var raw:model.getAsJsonArray("elements")){
             var e=raw.getAsJsonObject();if(!e.get("name").getAsString().equals("skin"))continue;
             String parent=parents.get(e.get("uuid").getAsString());if(parent==null)continue;
             for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){

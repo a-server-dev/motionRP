@@ -29,7 +29,7 @@ if __name__=='__main__':
     m=json.loads((ROOT/'src/main/resources/bettermodel/players/motionrp_performances.bbmodel').read_text());frames=[]
     if '--failure' in sys.argv:
         frames=[frame(m,'kneeslide_fail',tick,width=620)for tick in range(73)]
-        path=ROOT/'docs/previews/kneeslide-fail-v0994.gif'
+        path=ROOT/'docs/previews/kneeslide-fail-v0995.gif'
     else:
         for tick in range(76):
             canvas=Image.new('RGB',(620,400));canvas.paste(frame(m,'kane',tick),(0,0));canvas.paste(frame(m,'ronaldo',tick),(310,0));frames.append(canvas)

@@ -14,29 +14,31 @@ def add_failure(model,sample):
     clip['name']='kneeslide_fail';clip['uuid']=ident('animation/kneeslide_fail');clip['length']=72/20
     def channel(bone,ch):
         return [(k['time'],tuple(float(k['data_points'][0][c])for c in 'xyz'))for k in clip['animators'].get(groups[bone]['uuid'],{}).get('keyframes',[])if k['channel']==ch]
-    # Keep the successful run and first ten ticks of sliding byte-for-byte.
-    poses={
-      'pra_right_arm':[(27,(-105,0,18)),(31,(-125,0,16)),(36,(-125,0,22)),(40,(-150,0,22)),(44,(-150,0,22)),(50,(-65,0,18)),(58,(-35,0,12)),(64,(8,0,6)),(72,(0,0,0))],
-      'pla_left_arm':[(27,(-105,0,-18)),(31,(-125,0,-16)),(36,(-125,0,-22)),(40,(-150,0,-22)),(44,(-150,0,-22)),(50,(-65,0,-18)),(58,(-35,0,-12)),(64,(8,0,-6)),(72,(0,0,0))],
-      'prfa_right_forearm':[(28,(-10,0,0)),(34,(-15,0,0)),(38,(-75,0,0)),(44,(-75,0,0)),(52,(-65,0,0)),(64,(-15,0,0)),(72,(0,0,0))],
-      'plfa_left_forearm':[(28,(-10,0,0)),(34,(-15,0,0)),(38,(-75,0,0)),(44,(-75,0,0)),(52,(-65,0,0)),(64,(-15,0,0)),(72,(0,0,0))],
-      'pw_waist':[(28,(8,0,0)),(34,(0,0,0)),(44,(0,0,0)),(52,(12,0,0)),(64,(5,0,0)),(72,(0,0,0))],
-      'h_ph_head':[(28,(-8,0,0)),(34,(-15,0,0)),(44,(-15,0,0)),(58,(-8,0,0)),(72,(0,0,0))],
-      'prl_right_leg':[(28,(-12,0,6)),(32,(-10,0,7)),(38,(0,0,6)),(44,(0,0,6)),(50,(-45,0,8)),(56,(-35,0,8)),(64,(-15,0,6)),(72,(0,0,0))],
-      'pll_left_leg':[(28,(-12,0,-6)),(32,(-8,0,-7)),(38,(0,0,-6)),(44,(0,0,-6)),(50,(-40,0,-8)),(56,(-40,0,-8)),(64,(-12,0,-6)),(72,(0,0,0))],
-    }
-    for bone in ['prfl_right_foreleg','plfl_left_foreleg']:
-        poses[bone]=[(28,(80,0,0)),(32,(35,0,0)),(38,(12,0,0)),(44,(12,0,0)),(50,(90,0,0)),(56,(105,0,0)),(64,(35,0,0)),(72,(0,0,0))]
+    # Keep the successful run and first five ticks of sliding byte-for-byte.
+    poses={}
+    for right in [True,False]:
+        side=1 if right else -1
+        arm='pra_right_arm'if right else 'pla_left_arm'
+        forearm='prfa_right_forearm'if right else 'plfa_left_forearm'
+        thigh='prl_right_leg'if right else 'pll_left_leg'
+        shin='prfl_right_foreleg'if right else 'plfl_left_foreleg'
+        poses[arm]=[(22,(-100,0,18*side)),(26,(-50,0,15*side)),(30,(-35,0,12*side)),(34,(-90,0,20*side)),(38,(-65,0,22*side)),(42,(-65,0,22*side)),(50,(-35,0,12*side)),(60,(8,0,6*side)),(72,(0,0,0))]
+        poses[forearm]=[(22,(-15,0,0)),(26,(-95,0,0)),(30,(-105,0,0)),(34,(-45,0,0)),(38,(-65,0,0)),(42,(-65,0,0)),(52,(-35,0,0)),(64,(-10,0,0)),(72,(0,0,0))]
+        poses[thigh]=[(23,(-12,0,6*side)),(27,(-95,0,8*side)),(31,(-110,0,8*side)),(35,(-65,0,8*side)),(38,(-55,0,10*side)),(42,(-55,0,10*side)),(52,(-30,0,8*side)),(64,(-8,0,4*side)),(72,(0,0,0))]
+        poses[shin]=[(23,(80,0,0)),(27,(115,0,0)),(31,(130,0,0)),(35,(95,0,0)),(38,(110,0,0)),(42,(110,0,0)),(52,(60,0,0)),(64,(16,0,0)),(72,(0,0,0))]
+    poses['pw_waist']=[(23,(10,0,0)),(27,(20,0,0)),(31,(20,0,0)),(35,(15,0,0)),(38,(25,0,0)),(42,(25,0,0)),(52,(12,0,0)),(64,(0,0,0)),(72,(0,0,0))]
+    poses['h_ph_head']=[(23,(-8,0,0)),(27,(8,0,0)),(31,(8,0,0)),(35,(-8,0,0)),(38,(-15,0,0)),(52,(-8,0,0)),(64,(0,0,0)),(72,(0,0,0))]
     for bone,keys in poses.items():
-        old=channel(bone,'rotation');start=sample(old,24/20)if old else [0,0,0]
+        old=channel(bone,'rotation');start=sample(old,19/20)if old else [0,0,0]
         # Pose tables use forward-negative X; player_animator converts to rig coordinates.
-        keys=[(24/20,(-start[0],start[1],start[2]))]+[(t/20,v)for t,v in keys]
+        keys=[(19/20,(-start[0],start[1],start[2]))]+[(t/20,v)for t,v in keys]
         track=player_animator(groups[bone],keys)
-        track['keyframes']=[k for k in clip['animators'].get(groups[bone]['uuid'],{}).get('keyframes',[])if k['time']<24/20]+track['keyframes']
+        track['keyframes']=[k for k in clip['animators'].get(groups[bone]['uuid'],{}).get('keyframes',[])if k['time']<19/20]+track['keyframes']
         clip['animators'][groups[bone]['uuid']]=track
     root=groups['player_root'];oldpos=channel('player_root','position');roottrack=clip['animators'][root['uuid']]
-    roottrack['keyframes']=[k for k in roottrack['keyframes']if k['time']<24/20]
-    angles=[(24,0),(27,-50),(31,-90),(34,-120),(38,-90),(44,-90),(50,-55),(58,-15),(64,0),(72,0)]
+    roottrack['keyframes']=[k for k in roottrack['keyframes']if k['time']<19/20]
+    # Keep the angle unwrapped through a full forward revolution; never rewind.
+    angles=[(19,0),(22,-55),(26,-130),(30,-220),(34,-305),(38,-360),(42,-360),(72,-360)]
     roottrack['keyframes']+=animator(root,[(0,(0,0,0))]+[(t/20,(v,0,0))for t,v in angles])['keyframes']
     def transform(point,bone,t):
         p=list(point)
@@ -46,17 +48,17 @@ def add_failure(model,sample):
             p=[v+o+d for v,o,d in zip(vector(matrix(*rotation),[v-o for v,o in zip(p,g['origin'])]),g['origin'],offset)]
             bone=parents.get(bone)
         return p
-    knee=groups['prfl_right_foreleg'];initial=transform(knee['origin'],knee['uuid'],24/20);base=sample(oldpos,24/20);target=[v+d for v,d in zip(initial,base)]
+    knee=groups['prfl_right_foreleg'];initial=transform(knee['origin'],knee['uuid'],19/20);base=sample(oldpos,19/20);target=[v+d for v,d in zip(initial,base)]
     roots=[];anchor_z=0
-    for frame in range(24*3,72*3+1):
+    for frame in range(19*3,72*3+1):
         tick=frame/3;t=tick/20;k=transform(knee['origin'],knee['uuid'],t)
         offset=[target[i]-k[i]for i in range(3)];offset[0]=0
-        if tick<=28:anchor_z=offset[2]
-        else:offset[2]=anchor_z*max(0,1-(tick-28)/16)
+        if tick<=23:anchor_z=offset[2]
+        else:offset[2]=anchor_z*max(0,1-(tick-23)/15)
         bottom=min(transform([x,y,z],leaves[e['uuid']],t)[1]for e in model['elements']if e['name']=='skin'for x in [e['from'][0],e['to'][0]]for y in [e['from'][1],e['to'][1]]for z in [e['from'][2],e['to'][2]])
-        # Knee remains the support, then momentum lifts the body before the hands land.
+        # Knee remains the support, then momentum lifts a tucked somersault before the crouched landing.
         floor=-bottom
-        if tick>28:offset[1]=floor+4*math.sin(math.pi*min(1,(tick-28)/10))if tick<38 else floor
+        if tick>23:offset[1]=floor+8*math.sin(math.pi*min(1,(tick-23)/15))if tick<38 else floor
         else:offset[1]=max(offset[1],floor)
         roots.append((t,offset))
     roottrack['keyframes']+=animator(root,roots,'position')['keyframes'];roottrack['keyframes'].sort(key=lambda k:k['time'])

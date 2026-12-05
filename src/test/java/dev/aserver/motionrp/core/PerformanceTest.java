@@ -28,13 +28,13 @@ class PerformanceTest {
         assertEquals(Performance.KANE,Performance.find("goal","harry_kane").orElseThrow());
         assertTrue(Performance.find("hr","kane").isEmpty());
     }
-    @Test void failedSlideCatchesAfterTenRealTicksAndThrowsForward(){
+    @Test void failedSlideCatchesAfterFiveRealTicksAndThrowsForward(){
         var p=Performance.KNEESLIDE_FAIL;
-        assertEquals(10,Math.ceil(p.highlight()/p.speed())-Math.ceil(20/p.speed()),.001);
-        for(int tick=0;tick<=36;tick++)assertEquals(PerformanceTravel.distance(Performance.KNEESLIDE,tick),PerformanceTravel.distance(p,tick),.0001);
-        assertTrue(PerformanceTravel.forwardSpeed(p,24)<PerformanceTravel.forwardSpeed(p,28));
-        assertTrue(PerformanceTravel.distance(p,66)>PerformanceTravel.distance(p,36)+2);
-        assertEquals(0,PerformanceTravel.forwardSpeed(p,44));
+        assertEquals(5,Math.ceil(p.highlight()/p.speed())-Math.ceil(20/p.speed()),.001);
+        for(int tick=0;tick<=28;tick++)assertEquals(PerformanceTravel.distance(Performance.KNEESLIDE,tick),PerformanceTravel.distance(p,tick),.0001);
+        assertTrue(PerformanceTravel.forwardSpeed(p,19)<PerformanceTravel.forwardSpeed(p,24));
+        assertTrue(PerformanceTravel.distance(p,60)>PerformanceTravel.distance(p,28)+2);
+        assertEquals(0,PerformanceTravel.forwardSpeed(p,40));
         assertEquals(p,Performance.find("goal","slide_fail").orElseThrow());
     }
     @Test void commandCategoriesStaySeparateAndAliasesAreCaseInsensitive() {
