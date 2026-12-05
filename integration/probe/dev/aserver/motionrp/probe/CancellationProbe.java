@@ -67,6 +67,12 @@ public final class CancellationProbe extends JavaPlugin implements org.bukkit.ev
    case "close" -> {var registry=BetterModel.registryOrNull(p.getUniqueId());if(registry!=null)for(var t:java.util.List.copyOf(registry.trackers()))t.close();}
    case "rotate" -> rotate.add(p.getUniqueId());
    case "unrotate" -> rotate.remove(p.getUniqueId());
+   case "performvariant_crash","performvariant_land","performvariant_trip" -> {
+    var performance=dev.aserver.motionrp.core.Performance.KNEESLIDE_FAIL;
+    String variant=args[0].substring("performvariant_".length());
+    String animation=performance.animation(switch(variant){case "land"->1;case "trip"->2;default->0;});
+    plugin.playback().play(p,new dev.aserver.motionrp.MotionCatalog.Definition("performance_"+performance.id(),performance.label(),performance.MODEL,animation,performance.duration()+10,null,"performance"));
+   }
    case "performstate" -> {
     var data=new com.google.gson.JsonObject();data.addProperty("x",p.getX());data.addProperty("y",p.getY());data.addProperty("z",p.getZ());
     data.addProperty("gravity",p.hasGravity());data.addProperty("flight",p.getAllowFlight());data.addProperty("flying",p.isFlying());

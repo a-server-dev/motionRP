@@ -202,7 +202,7 @@ def generate(rig):
         root=clip['animators'][groups['player_root']['uuid']]
         root['keyframes']=[k for k in root['keyframes'] if k['channel']!='position']+animator(groups['player_root'],comp,'position')['keyframes'];root['keyframes'].sort(key=lambda k:k['time'])
     from kneeslide_failure import add_failure
-    add_failure(m,sample)
+    for variant in ["crash","land","trip"]:add_failure(m,sample,variant)
     save('players/motionrp_performances.bbmodel',m)
 if __name__=='__main__':
     raw=Path(sys.argv[1]).read_bytes()

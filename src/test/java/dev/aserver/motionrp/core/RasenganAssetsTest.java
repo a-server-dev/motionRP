@@ -301,9 +301,9 @@ class RasenganAssetsTest {
 
     @Test void failedSlidePreservesReleasedClipsAndPivotsBeforeSpilling() throws Exception {
         var model=read("players/motionrp_performances.bbmodel");
-        try(var in=new java.util.zip.GZIPInputStream(Objects.requireNonNull(getClass().getResourceAsStream("/bundled-0.99.5/players_motionrp_performances.bbmodel.gz")))){
+        try(var in=new java.util.zip.GZIPInputStream(Objects.requireNonNull(getClass().getResourceAsStream("/bundled-0.99.6/players_motionrp_performances.bbmodel.gz")))){
             var old=JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("animations");
-            for(int i=0;i<8;i++)assertEquals(old.get(i),model.getAsJsonArray("animations").get(i),"Released celebration changed");
+            for(int i=0;i<9;i++)assertEquals(old.get(i),model.getAsJsonArray("animations").get(i),"Released celebration changed");
         }
         Map<String,JsonObject> groups=new HashMap<>();Map<String,String> names=new HashMap<>(),parents=new HashMap<>();
         for(var raw:model.getAsJsonArray("groups")){var g=raw.getAsJsonObject();String id=g.get("uuid").getAsString();groups.put(id,g);names.put(g.get("name").getAsString(),id);}
@@ -314,6 +314,11 @@ class RasenganAssetsTest {
         assertEquals(-360,sample(a,names.get("player_root"),"rotation",38/20.0)[0],.001,"Complete one forward revolution");
         assertEquals(-450,sample(a,names.get("player_root"),"rotation",72/20.0)[0],.001,"Finish face-down without standing or rewinding");
         assertTrue(posedOrigin(names.get("phip_hip"),50/20.0,a,groups,parents)[1]<8,"Body should finish sprawled on the floor");
+        var land=model.getAsJsonArray("animations").get(9).getAsJsonObject();var trip=model.getAsJsonArray("animations").get(10).getAsJsonObject();
+        assertEquals(-360,sample(land,names.get("player_root"),"rotation",72/20.0)[0],.001);
+        assertEquals(11.25,posedOrigin(names.get("phip_hip"),72/20.0,land,groups,parents)[1],.01,"Landing variant must stand up");
+        assertEquals(-90,sample(trip,names.get("player_root"),"rotation",72/20.0)[0],.001);
+        assertTrue(posedOrigin(names.get("phip_hip"),72/20.0,trip,groups,parents)[1]<8,"Trip must stay down");
         for(int tick=19;tick<=72;tick++)for(var raw:model.getAsJsonArray("elements")){
             var e=raw.getAsJsonObject();if(!e.get("name").getAsString().equals("skin"))continue;
             String parent=parents.get(e.get("uuid").getAsString());if(parent==null)continue;
@@ -329,9 +334,9 @@ class RasenganAssetsTest {
         Map<String,JsonObject> groups=new HashMap<>();Map<String,String> names=new HashMap<>(),parents=new HashMap<>();
         for(var raw:model.getAsJsonArray("groups")){var g=raw.getAsJsonObject();String id=g.get("uuid").getAsString();groups.put(id,g);names.put(g.get("name").getAsString(),id);}
         parentTree(model.getAsJsonArray("outliner"),null,parents);
-        assertEquals(9,model.getAsJsonArray("animations").size());
+        assertEquals(11,model.getAsJsonArray("animations").size());
         for(var raw:model.getAsJsonArray("animations")){
-            var a=raw.getAsJsonObject();var p=Performance.find(a.get("name").getAsString().matches("ronaldo|mbappe|kneeslide|kneeslide_fail|kazu|kane")?"goal":"hr",a.get("name").getAsString()).orElseThrow();
+            var a=raw.getAsJsonObject();var p=Performance.fromAnimation(a.get("name").getAsString()).orElseThrow();
             assertEquals(p.ticks()/(20.0*p.speed()),a.get("length").getAsDouble(),.001);
             double highest=0;
             for(int tick=0;tick<=p.duration();tick++){

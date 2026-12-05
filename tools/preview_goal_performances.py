@@ -27,7 +27,13 @@ def frame(model,name,tick,width=310):
     return im
 if __name__=='__main__':
     m=json.loads((ROOT/'src/main/resources/bettermodel/players/motionrp_performances.bbmodel').read_text());frames=[]
-    if '--failure' in sys.argv:
+    if '--variants' in sys.argv:
+        for tick in range(73):
+            canvas=Image.new('RGB',(1260,400))
+            for i,name in enumerate(['kneeslide_fail','kneeslide_fail_land','kneeslide_fail_trip']):canvas.paste(frame(m,name,tick,width=420),(420*i,0))
+            frames.append(canvas)
+        path=ROOT/'docs/previews/kneeslide-variants-v0997.gif'
+    elif '--failure' in sys.argv:
         frames=[frame(m,'kneeslide_fail',tick,width=620)for tick in range(73)]
         path=ROOT/'docs/previews/kneeslide-fail-v0996.gif'
     else:

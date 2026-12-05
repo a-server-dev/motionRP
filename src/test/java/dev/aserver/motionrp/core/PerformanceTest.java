@@ -37,6 +37,14 @@ class PerformanceTest {
         assertEquals(0,PerformanceTravel.forwardSpeed(p,40));
         assertEquals(p,Performance.find("goal","slide_fail").orElseThrow());
     }
+    @Test void failedSlideVariantsShareOnePublicEntry(){
+        var p=Performance.KNEESLIDE_FAIL;
+        assertEquals(List.of("kneeslide_fail","kneeslide_fail_land","kneeslide_fail_trip"),p.animations());
+        for(int i=0;i<3;i++)assertEquals(p,Performance.fromAnimation(p.animation(i)).orElseThrow());
+        assertTrue(Performance.find("goal","kneeslide_fail_land").isEmpty());
+        assertTrue(Performance.find("goal","kneeslide_fail_trip").isEmpty());
+        assertEquals(6,Performance.choices("goal").size());
+    }
     @Test void commandCategoriesStaySeparateAndAliasesAreCaseInsensitive() {
         assertEquals(List.of(Performance.RONALDO,Performance.KNEESLIDE,Performance.KNEESLIDE_FAIL,Performance.KAZU,Performance.MBAPPE,Performance.KANE),Performance.choices("goal"));
         assertEquals(List.of(Performance.DESTASHA,Performance.YAMAKAWA,Performance.MATSUDA),Performance.choices("hr"));

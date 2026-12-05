@@ -29,7 +29,8 @@ final class PerformanceCommands implements CommandExecutor,TabCompleter,Listener
         if(args.length==0)performance=choices.get(ThreadLocalRandom.current().nextInt(choices.size()));
         else if(args.length==1){performance=Performance.find(category,args[0]).orElse(null);if(performance==null){usage(player,label,choices);return true;}}
         else {usage(player,label,choices);return true;}
-        plugin.playback().play(player,new MotionCatalog.Definition("performance_"+performance.id(),performance.label(),Performance.MODEL,performance.id(),performance.duration()+10,null,"performance"));return true;
+        String animation=performance.animation(ThreadLocalRandom.current().nextInt(performance.animations().size()));
+        plugin.playback().play(player,new MotionCatalog.Definition("performance_"+performance.id(),performance.label(),Performance.MODEL,animation,performance.duration()+10,null,"performance"));return true;
     }
     private void usage(CommandSender sender,String label,List<Performance> choices){plugin.tell(sender,"使い方: /"+label+" ["+String.join("|",choices.stream().map(Performance::id).toList())+"|stop]");}
     @Override public List<String> onTabComplete(CommandSender sender,Command command,String alias,String[] args){

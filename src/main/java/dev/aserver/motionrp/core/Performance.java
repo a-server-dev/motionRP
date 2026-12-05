@@ -21,6 +21,9 @@ public enum Performance {
     public int duration(){return (int)Math.ceil(ticks/speed());}
     public int motionTick(int elapsed){return Math.min(ticks,(int)Math.floor(elapsed*speed()));}
     public String category(){return category;}public String id(){return id;}public String label(){return label;}public int ticks(){return ticks;}public int highlight(){return highlight;}
+    public List<String> animations(){return this==KNEESLIDE_FAIL?List.of(id,"kneeslide_fail_land","kneeslide_fail_trip"):List.of(id);}
+    public String animation(int choice){return animations().get(choice);}
+    public static Optional<Performance> fromAnimation(String name){return Arrays.stream(values()).filter(p->p.animations().contains(name)).findFirst();}
     public static List<Performance> choices(String category){return Arrays.stream(values()).filter(p->p.category.equals(category)).toList();}
     public static Optional<Performance> find(String category,String id){String key=id.toLowerCase(Locale.ROOT);key=switch(key){case "harry_kane","harrykane"->"kane";case "slide","knee_slide"->"kneeslide";case "slide_fail","knee_slide_fail"->"kneeslide_fail";case "cr7","siu"->"ronaldo";case "dosukoi"->"yamakawa";case "atsuo"->"matsuda";default->key;};String selected=key;return choices(category).stream().filter(p->p.id.equals(selected)).findFirst();}
 }
