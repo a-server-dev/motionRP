@@ -11,7 +11,7 @@ import java.nio.file.attribute.FileTime;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** Publishes completed ZIPs off-thread; delivery requires each player's explicit reload. */
+/** Publishes completed ZIPs off-thread; delivery supports personal reload and administrator mandatory batches. */
 final class AutomaticResourcePack implements Listener,AutoCloseable {
     private static final UUID PACK_ID=UUID.nameUUIDFromBytes("MotionRP:server-resource-pack".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private final MotionPlugin plugin;
@@ -20,7 +20,8 @@ final class AutomaticResourcePack implements Listener,AutoCloseable {
     private final Path source,folder;
     private final ScheduledExecutorService worker;
     private final GitHubPackPublisher publisher;
-    private final Set<UUID> requested=new HashSet<>();
+    private final Map<UUID,Boolean> requested=new HashMap<>();
+    private final Set<UUID> mandatory=new HashSet<>();
     private volatile PackSnapshot current;
     private volatile String status;
     private volatile boolean closed;
@@ -53,13 +54,24 @@ final class AutomaticResourcePack implements Listener,AutoCloseable {
     }
     void reload(Player player) {
         if(!enabled || closed){plugin.tell(player,"リソースパック配布が無効です。管理者に連絡してください。");return;}
-        if(current!=null){offer(player);return;}
-        requested.add(player.getUniqueId());
+        if(current!=null){offer(player,required||requested.getOrDefault(player.getUniqueId(),false)||mandatory.contains(player.getUniqueId()));return;}
+        requested.merge(player.getUniqueId(),required,(a,b)->a||b);
         plugin.tell(player,"リソースパックの準備待ちです。準備後にあなたへ適用します。");
         worker.execute(this::check);
     }
+    int sendAll(){
+        if(!enabled||closed)return -1;
+        int count=0;
+        for(Player player:Bukkit.getOnlinePlayers()){
+            if(current!=null)offer(player,true);
+            else requested.put(player.getUniqueId(),true);
+            count++;
+        }
+        if(current==null)worker.execute(this::check);
+        return count;
+    }
     private void deliverRequested() {
-        for(UUID id:new HashSet<>(requested)){Player player=Bukkit.getPlayer(id);if(player!=null)offer(player);}
+        for(var entry:new HashMap<>(requested).entrySet()){Player player=Bukkit.getPlayer(entry.getKey());if(player!=null)offer(player,entry.getValue());}
         requested.clear();
     }
     private void check() {
@@ -143,20 +155,23 @@ final class AutomaticResourcePack implements Listener,AutoCloseable {
         try { Bukkit.getScheduler().runTask(plugin,()->{ if(!closed) action.run(); }); }
         catch(org.bukkit.plugin.IllegalPluginAccessException stopped) { if(!closed) throw stopped; }
     }
-    private void offer(Player player) {
+    private void offer(Player player,boolean requirePack) {
         PackSnapshot pack=current;
         if(closed || pack==null || !player.isOnline()) return;
         plugin.packApplications().offered(player.getUniqueId(),pack.sha1());
         player.removeResourcePack(PACK_ID); // Leave server.properties and other plugins' packs alone.
-        player.addResourcePack(PACK_ID,pack.url(repository),HexFormat.of().parseHex(pack.sha1()),prompt,required);
+        if(requirePack)mandatory.add(player.getUniqueId());else mandatory.remove(player.getUniqueId());
+        player.addResourcePack(PACK_ID,pack.url(repository),HexFormat.of().parseHex(pack.sha1()),prompt,requirePack);
         requested.remove(player.getUniqueId());
     }
-    @EventHandler public void quit(PlayerQuitEvent event) { requested.remove(event.getPlayer().getUniqueId()); }
+    @EventHandler public void quit(PlayerQuitEvent event) { requested.remove(event.getPlayer().getUniqueId());mandatory.remove(event.getPlayer().getUniqueId()); }
     @EventHandler public void packStatus(PlayerResourcePackStatusEvent event) {
         if(!PACK_ID.equals(event.getID())) return;
         String state=event.getStatus().name();
         plugin.packApplications().status(event.getPlayer().getUniqueId(),state);
+        if(state.equals("SUCCESSFULLY_LOADED"))mandatory.remove(event.getPlayer().getUniqueId());
         if(state.equals("FAILED_DOWNLOAD") || state.equals("FAILED_RELOAD") || state.equals("INVALID_URL") || state.equals("DECLINED")) {
+            if(mandatory.remove(event.getPlayer().getUniqueId())){event.getPlayer().kick(net.kyori.adventure.text.Component.text("このサーバーではMotionRPリソースパックの適用が必須です。サーバーリソースパックを有効にして再接続してください。"));return;}
             plugin.tell(event.getPlayer(),"パックの適用に失敗・拒否されました。サーバーリソースパックを有効にして /motionrp reload を実行してください。");
             plugin.getLogger().warning("Resource pack "+state+" for "+event.getPlayer().getUniqueId());
         }
@@ -165,6 +180,6 @@ final class AutomaticResourcePack implements Listener,AutoCloseable {
         closed=true;HandlerList.unregisterAll(this);
         if(worker!=null) worker.shutdownNow();
         if(publisher!=null) publisher.close();
-        requested.clear();
+        requested.clear();mandatory.clear();
     }
 }

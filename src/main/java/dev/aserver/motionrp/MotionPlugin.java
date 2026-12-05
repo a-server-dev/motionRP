@@ -237,8 +237,11 @@ public final class MotionPlugin extends JavaPlugin implements CommandExecutor, T
                     }
                 }
                 case "pack" -> {
-                    if(args.length>2||(args.length==2&&!List.of("status","publish").contains(args[1].toLowerCase(Locale.ROOT)))){tell(sender,"/motionrp pack [status|publish]");return true;}
-                    if(args.length==2 && args[1].equalsIgnoreCase("publish")) {
+                    if(args.length>2||(args.length==2&&!List.of("status","publish","sendall").contains(args[1].toLowerCase(Locale.ROOT)))){tell(sender,"/motionrp pack [status|publish|sendall]");return true;}
+                    if(args.length==2&&args[1].equalsIgnoreCase("sendall")){
+                        int count=resourcePack==null?-1:resourcePack.sendAll();
+                        tell(sender,count<0?"resource-pack.enabled を有効にしてください。":count+"人への必須リソースパック配布を実行・予約しました。拒否・適用失敗時は切断されます。");
+                    }else if(args.length==2 && args[1].equalsIgnoreCase("publish")) {
                         tell(sender,resourcePack!=null && resourcePack.publishNow()?"パックの確認と公開を予約しました。/motionrp pack status で確認できます。":"resource-pack.enabled を有効にしてください。");
                     } else tell(sender,"リソースパック: "+packStatus());
                 }
@@ -291,7 +294,7 @@ public final class MotionPlugin extends JavaPlugin implements CommandExecutor, T
             if(canGiveMotion(sender)||sender.hasPermission("motionrp.give.controller"))choices.add("give");
             for(String action:List.of("configreload","status","pack"))if(sender.hasPermission("motionrp."+action))choices.add(action);
         }else if(args.length==2&&args[0].equalsIgnoreCase("view")&&sender.hasPermission("motionrp.use")){choices.addAll(List.of("on","off"));
-        }else if(args.length==2&&args[0].equalsIgnoreCase("pack")&&sender.hasPermission("motionrp.pack")){choices.addAll(List.of("status","publish"));
+        }else if(args.length==2&&args[0].equalsIgnoreCase("pack")&&sender.hasPermission("motionrp.pack")){choices.addAll(List.of("status","publish","sendall"));
         }else if(args[0].equalsIgnoreCase("give")){
             if(args.length==2){if(sender.hasPermission("motionrp.give.controller"))choices.add("controller");if(canGiveMotion(sender))choices.add("motion");}
             else if(args.length==3&&canGiveOthers(sender)&&(args[1].equalsIgnoreCase("motion")||args[1].equalsIgnoreCase("controller")))Bukkit.getOnlinePlayers().forEach(p->choices.add(p.getName()));

@@ -203,7 +203,7 @@ titan:
   skin-url: https://textures.minecraft.net/texture/1c6cd7202c34e78f3073090349f7d973b288af5e5b7334dd249010b3f27078f9
 
 # 追加ポート不要。生成パックをGitHub Releasesへ公開します。
-# 適用は各プレイヤーが /motionrp reload を実行したときのみ。設定再読込は /motionrp configreload。
+# 適用は /motionrp reload、全員への必須配布は管理者の /motionrp pack sendall。設定再読込は /motionrp configreload。
 resource-pack:
   enabled: false
   repository: a-server-dev/motionRP

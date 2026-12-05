@@ -1317,6 +1317,22 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
     const input=(forward=false)=>a._client.write('player_input',{inputs:{forward}});
     const move=(x,z)=>a._testMoveTo(x,-60,z);
     const baseline=await inspect();
+    if(process.env.MOTIONRP_PACK_SEND_ONLY==='1'){
+      const packs=[[],[]],removals=[[],[]];for(const [i,bot]of [a,b].entries()){bot._client.on('add_resource_pack',packet=>packs[i].push(packet));bot._client.on('remove_resource_pack',packet=>removals[i].push(packet));}
+      let start=output.length;consoleCommand('motionrp pack sendall');await waitFor(()=>output.slice(start).includes('resource-pack.enabled'),'disabled pack gate');
+      const denied=a._testMessages.length;a.chat('/motionrp pack sendall');await waitFor(()=>a._testMessages.slice(denied).some(m=>m.includes('権限')),'non-admin batch denial');
+      consoleCommand('motionprobe packempty MotionTesterA');await sleep(500);
+      consoleCommand('motionprobe packother MotionTesterA');consoleCommand('motionprobe packother MotionTesterB');await waitFor(()=>packs.every(p=>p.length===1),'other plugin packs');
+      start=output.length;consoleCommand('motionrp pack sendall');await waitFor(()=>output.slice(start).includes('2人への必須'),'mandatory batch queued');await sleep(300);assert.ok(packs.every(p=>p.length===1),'Unready pack was offered');
+      consoleCommand('op MotionTesterA');await sleep(250);a.chat('/motionrp reload');await sleep(250); // personal optional request must preserve the pending mandatory batch
+      consoleCommand('motionprobe packready MotionTesterA');await waitFor(()=>packs.every(p=>p.length===2),'queued packs sent to both players');
+      for(const packets of packs){assert.equal(packets[1].forced,true);assert.match(packets[1].url,/github\.com\/a-server-dev\/motionRP\/releases\/download\/motionrp-pack-/);assert.equal(packets[1].hash.length,40);}
+      assert.equal(packs[0][1].uuid,packs[1][1].uuid);
+      for(const packets of removals)for(const packet of packets){assert.ok(packet.uuid,'Removed all resource packs');assert.notEqual(packet.uuid,'2c8d522e-795a-4730-a4c1-40af330ca919','Removed another plugin pack');}
+      a.chat('/motionrp reload');await waitFor(()=>packs[0].length===3,'personal reload during mandatory offer');assert.equal(packs[0][2].forced,true,'Personal reload downgraded a mandatory offer');
+      a.acceptResourcePack();await sleep(200);let rejected=false;b.once('end',()=>{rejected=true;});b._client.write('resource_pack_receive',{uuid:packs[1][1].uuid,result:1});await waitFor(()=>rejected,'mandatory pack refusal disconnects');
+      consoleCommand('deop MotionTesterA');pass('Mandatory batch queues unready packs, reaches all online players, preserves force through personal reload and other plugin packs, and disconnects refusal');
+    }
     if(process.env.MOTIONRP_AUTO_VIEW_ONLY==='1'){
       const view=async(name='MotionTesterA')=>{const start=output.length;consoleCommand('motionprobe viewstate '+name);await waitFor(()=>output.slice(start).includes('VIEW_STATE '+name),'view state');const result=output.slice(start).match(new RegExp('VIEW_STATE '+name+' (\\S+) (true|false)'));return {world:result[1],enabled:result[2]==='true'};};
       a.chat('/motionrp view off');b.chat('/motionrp view off');await sleep(400);
@@ -1357,7 +1373,7 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
       assert.ok(!/Automatic goal celebrations unavailable|Could not observe goal announcements/.test(output),'Goal observer failed to attach');
       pass('Goal system notifications trigger only their scorer, deduplicate delivery, preserve chat, respect permissions, and accept later goals');
     }
-    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kneeslide_fail','kneeslide_fail',true],['probe:crash','kneeslide_fail',true],['probe:land','kneeslide_fail',true],['probe:trip','kneeslide_fail',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]].filter(([,id])=>process.env.MOTIONRP_GOAL_CHAT_ONLY!=='1'&&process.env.MOTIONRP_AUTO_VIEW_ONLY!=='1'&&(!process.env.MOTIONRP_PERFORMANCE_ID||id===process.env.MOTIONRP_PERFORMANCE_ID))){
+    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kneeslide_fail','kneeslide_fail',true],['probe:crash','kneeslide_fail',true],['probe:land','kneeslide_fail',true],['probe:trip','kneeslide_fail',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]].filter(([,id])=>process.env.MOTIONRP_GOAL_CHAT_ONLY!=='1'&&process.env.MOTIONRP_AUTO_VIEW_ONLY!=='1'&&process.env.MOTIONRP_PACK_SEND_ONLY!=='1'&&(!process.env.MOTIONRP_PERFORMANCE_ID||id===process.env.MOTIONRP_PERFORMANCE_ID))){
       consoleCommand('tp MotionTesterA 0.5 -60 0.5 0 0');await sleep(300);input(false);for(const ids of spawned)ids.clear();velocities.length=0;
       const start=output.length;if(command.startsWith('probe:'))consoleCommand('motionprobe performvariant_'+command.slice(6)+' MotionTesterA');else a.chat('/'+command);await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: PREPARE`),id+' direct start');
       await sleep(150);let initial=await inspect();assert.equal(initial.following,goal);assert.equal(initial.gravity,baseline.gravity);assert.equal(initial.flight,baseline.flight);assert.equal(initial.flying,baseline.flying);assert.equal(initial.journal,false);

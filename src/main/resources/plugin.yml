@@ -48,5 +48,5 @@ permissions:
     description: 状態確認
     default: op
   motionrp.pack:
-    description: リソースパック状態確認・公開
+    description: リソースパック状態確認・公開・全員への必須配布
     default: op

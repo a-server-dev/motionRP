@@ -96,6 +96,18 @@ public final class CancellationProbe extends JavaPlugin implements org.bukkit.ev
    }
    case "viewother" -> {World world=Bukkit.getWorld("motionrp_view_probe");if(world==null)world=new WorldCreator("motionrp_view_probe").type(WorldType.FLAT).generateStructures(false).createWorld();p.teleport(new Location(world,.5,world.getHighestBlockYAt(0,0)+1,.5));}
    case "viewworld" -> p.teleport(new Location(Bukkit.getWorld("world"),.5,-60,.5));
+   case "packempty" -> {
+    plugin.getConfig().set("resource-pack.enabled",true);plugin.getConfig().set("resource-pack.required",false);plugin.getConfig().set("resource-pack.source-file","build/integration-missing-pack.zip");
+    try{var method=MotionPlugin.class.getDeclaredMethod("configureResourcePack");method.setAccessible(true);method.invoke(plugin);}catch(Exception e){throw new IllegalStateException(e);}
+   }
+   case "packready" -> {
+    try{
+     var bytes=new java.io.ByteArrayOutputStream();try(var zip=new java.util.zip.ZipOutputStream(bytes)){zip.putNextEntry(new java.util.zip.ZipEntry("pack.mcmeta"));zip.write("{\"pack\":{\"pack_format\":75,\"description\":\"test fixture\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8));zip.closeEntry();}
+     byte[] data=bytes.toByteArray();var snapshot=new dev.aserver.motionrp.pack.PackSnapshot(data,dev.aserver.motionrp.pack.PackSnapshot.digest("SHA-1",data),dev.aserver.motionrp.pack.PackSnapshot.digest("SHA-256",data));
+     var field=MotionPlugin.class.getDeclaredField("resourcePack");field.setAccessible(true);Object service=field.get(plugin);var current=service.getClass().getDeclaredField("current");current.setAccessible(true);current.set(service,snapshot);var deliver=service.getClass().getDeclaredMethod("deliverRequested");deliver.setAccessible(true);deliver.invoke(service);
+    }catch(Exception e){throw new IllegalStateException(e);}
+   }
+   case "packother" -> p.addResourcePack(java.util.UUID.fromString("2c8d522e-795a-4730-a4c1-40af330ca919"),"https://example.invalid/other-plugin.zip",new byte[20],"Other plugin fixture",false);
    case "performstate" -> {
     var data=new com.google.gson.JsonObject();data.addProperty("x",p.getX());data.addProperty("y",p.getY());data.addProperty("z",p.getZ());
     data.addProperty("gravity",p.hasGravity());data.addProperty("flight",p.getAllowFlight());data.addProperty("flying",p.isFlying());

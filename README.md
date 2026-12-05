@@ -1,3 +1,9 @@
+## v0.99.11 — 管理者による全員への必須パック配布
+
+`/motionrp pack sendall` で、そのサーバーのオンラインプレイヤー全員へMotionRPのリソースパックを必須適用として送信します。権限は `motionrp.pack`（標準OP、コンソールも可）。パック準備中なら現在の対象者への配布を予約し、準備でき次第送信します。準備中に退出した人への予約は取り消します。
+
+`resource-pack.enabled: true` と公開済みパックまたはGitHub認証設定が必要です。`sendall` は `resource-pack.required` の値にかかわらず必須で送信し、拒否・適用失敗時は切断します。今後の参加者への自動送信設定は変更しません。他プラグインのパックは解除しません。JAR差し替え後、完全再起動してください。
+
 ## v0.99.10 — 得点時の自動再生を個人ごとにON/OFF
 
 `/goalperformance auto on` で自動再生をON、`/goalperformance auto off` でOFFにできます。`/goalperformance auto` は切替です。標準はON、設定はプレイヤーごとに保存され、再ログイン・サーバー再起動後も維持します。OFFでも手動のゴールパフォーマンスは使えます。権限は `motionrp.performance`（標準では全員）です。
