@@ -1332,6 +1332,11 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
       pass('Auto-view requires test backend and world together, applies to proxy replies/join/world entry, and preserves manual off until entry');
     }
     if(process.env.MOTIONRP_GOAL_CHAT_ONLY==='1'){
+      a.chat('/goalperformance auto off');await sleep(300);
+      let setting=await readPlayerData('MotionTesterA');assert.equal(setting.BukkitValues?.['motionrp:auto_goal_enabled'],0,'Auto OFF not persisted');
+      let offStart=output.length;consoleCommand('motionprobe goalpersonal MotionTesterA');await sleep(500);assert.equal((await inspect()).active,false);assert.ok(!/Performance-\w+ phase: PREPARE/.test(output.slice(offStart)),'Auto OFF ignored');
+      a.chat('/goalperformance kneeslide');await waitFor(()=>output.slice(offStart).includes('Performance-kneeslide phase: PREPARE'),'Manual playback while automatic OFF');a.chat('/goalperformance stop');await sleep(300);
+      a.chat('/goalperformance auto');await sleep(300);setting=await readPlayerData('MotionTesterA');assert.equal(setting.BukkitValues?.['motionrp:auto_goal_enabled'],1,'Auto toggle ON not persisted');
       let start=output.length;
       consoleCommand('motionprobe goalwrong MotionTesterA');consoleCommand('motionprobe goalactionbar MotionTesterA');a.chat('GOAL! 得点者: MotionTesterA');
       await sleep(700);assert.equal((await inspect()).active,false);assert.equal((await inspect('MotionTesterB')).active,false);

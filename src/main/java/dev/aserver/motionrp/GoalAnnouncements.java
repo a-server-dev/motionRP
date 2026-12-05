@@ -59,7 +59,7 @@ final class GoalAnnouncements implements Listener,AutoCloseable {
     }
     private void trigger(UUID id,Channel source){
         if(closed||channels.get(id)!=source)return;
-        Player player=Bukkit.getPlayer(id);if(player==null||!player.isOnline()||!player.hasPermission("motionrp.performance"))return;
+        Player player=Bukkit.getPlayer(id);if(player==null||!player.isOnline()||!player.hasPermission("motionrp.performance")||!performances.automaticEnabled(player))return;
         int now=Bukkit.getCurrentTick();Integer previous=lastGoal.get(id);
         if(previous!=null&&now-previous<40)return;
         lastGoal.put(id,now);performances.playRandomGoal(player);

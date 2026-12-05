@@ -1,3 +1,9 @@
+## v0.99.10 — 得点時の自動再生を個人ごとにON/OFF
+
+`/goalperformance auto on` で自動再生をON、`/goalperformance auto off` でOFFにできます。`/goalperformance auto` は切替です。標準はON、設定はプレイヤーごとに保存され、再ログイン・サーバー再起動後も維持します。OFFでも手動のゴールパフォーマンスは使えます。権限は `motionrp.performance`（標準では全員）です。
+
+JAR差し替え後、完全再起動してください。
+
 ## v0.99.9 — testサーバーのworldで演出表示を自動ON
 
 BungeeCord/Velocityのサーバー名が `test`、かつワールド名が `world` のとき、参加・ワールド移動時に `/motionrp view on` と同じ表示設定を適用します。サーバー名はプロキシの `GetServer` 応答から取得し、判明した時点で対象ワールドのオンラインプレイヤーにも適用します。手動OFFは次の参加・ワールド移動まで使用できます。通常の表示設定として保存し、退出時に自動OFFにはしません。
