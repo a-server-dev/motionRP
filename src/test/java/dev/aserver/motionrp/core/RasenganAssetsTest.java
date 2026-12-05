@@ -301,7 +301,7 @@ class RasenganAssetsTest {
 
     @Test void failedSlidePreservesReleasedClipsAndPivotsBeforeSpilling() throws Exception {
         var model=read("players/motionrp_performances.bbmodel");
-        try(var in=new java.util.zip.GZIPInputStream(Objects.requireNonNull(getClass().getResourceAsStream("/bundled-0.99.4/players_motionrp_performances.bbmodel.gz")))){
+        try(var in=new java.util.zip.GZIPInputStream(Objects.requireNonNull(getClass().getResourceAsStream("/bundled-0.99.5/players_motionrp_performances.bbmodel.gz")))){
             var old=JsonParser.parseReader(new InputStreamReader(in,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().getAsJsonArray("animations");
             for(int i=0;i<8;i++)assertEquals(old.get(i),model.getAsJsonArray("animations").get(i),"Released celebration changed");
         }
@@ -312,8 +312,8 @@ class RasenganAssetsTest {
         double start=posedOrigin(knee,19/20.0,a,groups,parents)[2];
         for(int tick=19;tick<=23;tick++)assertEquals(start,posedOrigin(knee,tick/20.0,a,groups,parents)[2],.05,"Knee slid while catching");
         assertEquals(-360,sample(a,names.get("player_root"),"rotation",38/20.0)[0],.001,"Complete one forward revolution");
-        assertEquals(-360,sample(a,names.get("player_root"),"rotation",72/20.0)[0],.001,"Never rewind after landing");
-        assertTrue(posedOrigin(names.get("phip_hip"),40/20.0,a,groups,parents)[1]<9,"Crouch should absorb the landing");
+        assertEquals(-450,sample(a,names.get("player_root"),"rotation",72/20.0)[0],.001,"Finish face-down without standing or rewinding");
+        assertTrue(posedOrigin(names.get("phip_hip"),50/20.0,a,groups,parents)[1]<8,"Body should finish sprawled on the floor");
         for(int tick=19;tick<=72;tick++)for(var raw:model.getAsJsonArray("elements")){
             var e=raw.getAsJsonObject();if(!e.get("name").getAsString().equals("skin"))continue;
             String parent=parents.get(e.get("uuid").getAsString());if(parent==null)continue;
