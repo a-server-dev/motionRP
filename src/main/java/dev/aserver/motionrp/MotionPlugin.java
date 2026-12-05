@@ -128,6 +128,7 @@ public final class MotionPlugin extends JavaPlugin implements CommandExecutor, T
             performanceCommand.setExecutor(performances);
             performanceCommand.setTabCompleter(performances);
         }
+        autoView=new AutoView(this);
         try{goalAnnouncements=new GoalAnnouncements(this,performances);}
         catch(ReflectiveOperationException error){getLogger().warning("Automatic goal celebrations unavailable: "+error.getMessage());}
         getLogger().info("MotionRP enabled: " + catalog.motions().size() + " motion(s), 54 slots per player.");
@@ -140,8 +141,10 @@ public final class MotionPlugin extends JavaPlugin implements CommandExecutor, T
     }
 
     private GoalAnnouncements goalAnnouncements;
+    private AutoView autoView;
 
     @Override public void onDisable() {
+        if(autoView!=null)autoView.close();
         if(goalAnnouncements!=null)goalAnnouncements.close();
         if(controllerAssets!=null)controllerAssets.close();
         if(fusion!=null)fusion.close();

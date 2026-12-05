@@ -80,6 +80,22 @@ public final class CancellationProbe extends JavaPlugin implements org.bukkit.ev
    case "goalpersonal" -> p.sendMessage(net.kyori.adventure.text.Component.text("GOAL! 得点者: "+p.getName()));
    case "goalwrong" -> p.sendMessage(net.kyori.adventure.text.Component.text("GOAL! 得点者: MotionTesterB"));
    case "goalactionbar" -> p.sendActionBar(net.kyori.adventure.text.Component.text("GOAL! 得点者: "+p.getName()));
+   case "proxytest","proxymain" -> {
+    try{
+     var field=MotionPlugin.class.getDeclaredField("autoView");field.setAccessible(true);Object observer=field.get(plugin);
+     var bytes=new java.io.ByteArrayOutputStream();var data=new java.io.DataOutputStream(bytes);data.writeUTF("GetServer");data.writeUTF(args[0].equals("proxytest")?"test":"main");
+     var method=observer.getClass().getMethod("onPluginMessageReceived",String.class,Player.class,byte[].class);method.setAccessible(true);method.invoke(observer,"BungeeCord",p,bytes.toByteArray());
+    }catch(Exception e){throw new IllegalStateException(e);}
+   }
+   case "viewjoin" -> {
+    try{var field=MotionPlugin.class.getDeclaredField("autoView");field.setAccessible(true);Object observer=field.get(plugin);var method=observer.getClass().getDeclaredMethod("join",PlayerJoinEvent.class);method.setAccessible(true);method.invoke(observer,new PlayerJoinEvent(p,net.kyori.adventure.text.Component.empty()));}catch(Exception e){throw new IllegalStateException(e);}
+   }
+   case "viewstate" -> {
+    try{var method=MotionPlugin.class.getDeclaredMethod("visibility");method.setAccessible(true);Object visibility=method.invoke(plugin);var enabled=visibility.getClass().getDeclaredMethod("enabled",java.util.UUID.class);enabled.setAccessible(true);getLogger().info("VIEW_STATE "+p.getName()+" "+p.getWorld().getName()+" "+enabled.invoke(visibility,p.getUniqueId()));}
+    catch(Exception e){throw new IllegalStateException(e);}
+   }
+   case "viewother" -> {World world=Bukkit.getWorld("motionrp_view_probe");if(world==null)world=new WorldCreator("motionrp_view_probe").type(WorldType.FLAT).generateStructures(false).createWorld();p.teleport(new Location(world,.5,world.getHighestBlockYAt(0,0)+1,.5));}
+   case "viewworld" -> p.teleport(new Location(Bukkit.getWorld("world"),.5,-60,.5));
    case "performstate" -> {
     var data=new com.google.gson.JsonObject();data.addProperty("x",p.getX());data.addProperty("y",p.getY());data.addProperty("z",p.getZ());
     data.addProperty("gravity",p.hasGravity());data.addProperty("flight",p.getAllowFlight());data.addProperty("flying",p.isFlying());

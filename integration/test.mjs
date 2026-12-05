@@ -1317,6 +1317,20 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
     const input=(forward=false)=>a._client.write('player_input',{inputs:{forward}});
     const move=(x,z)=>a._testMoveTo(x,-60,z);
     const baseline=await inspect();
+    if(process.env.MOTIONRP_AUTO_VIEW_ONLY==='1'){
+      const view=async(name='MotionTesterA')=>{const start=output.length;consoleCommand('motionprobe viewstate '+name);await waitFor(()=>output.slice(start).includes('VIEW_STATE '+name),'view state');const result=output.slice(start).match(new RegExp('VIEW_STATE '+name+' (\\S+) (true|false)'));return {world:result[1],enabled:result[2]==='true'};};
+      a.chat('/motionrp view off');b.chat('/motionrp view off');await sleep(400);
+      consoleCommand('motionprobe proxymain MotionTesterA');await sleep(200);assert.equal((await view()).enabled,false);assert.equal((await view('MotionTesterB')).enabled,false);
+      consoleCommand('motionprobe viewother MotionTesterA');await waitFor(()=>output.includes('CANCEL_PROBE viewother MotionTesterA'),'enter other world',30000);
+      consoleCommand('motionprobe proxytest MotionTesterB');await sleep(300);assert.equal((await view()).enabled,false);assert.equal((await view('MotionTesterB')).enabled,true);
+      consoleCommand('motionprobe viewworld MotionTesterA');await sleep(400);assert.deepEqual(await view(),{world:'world',enabled:true});
+      a.chat('/motionrp view off');await sleep(250);assert.equal((await view()).enabled,false,'Manual off must work until the next entry');
+      consoleCommand('motionprobe viewother MotionTesterA');await sleep(300);assert.equal((await view()).enabled,false);
+      consoleCommand('motionprobe viewworld MotionTesterA');await sleep(400);assert.equal((await view()).enabled,true,'World reentry must enable viewing');
+      // Repeat join handling against the real registered listener, as on reconnect.
+      a.chat('/motionrp view off');await sleep(200);consoleCommand('motionprobe viewjoin MotionTesterA');await sleep(300);assert.equal((await view()).enabled,true);
+      pass('Auto-view requires test backend and world together, applies to proxy replies/join/world entry, and preserves manual off until entry');
+    }
     if(process.env.MOTIONRP_GOAL_CHAT_ONLY==='1'){
       let start=output.length;
       consoleCommand('motionprobe goalwrong MotionTesterA');consoleCommand('motionprobe goalactionbar MotionTesterA');a.chat('GOAL! 得点者: MotionTesterA');
@@ -1338,7 +1352,7 @@ if(process.env.MOTIONRP_PERFORMANCE_ONLY==='1') {
       assert.ok(!/Automatic goal celebrations unavailable|Could not observe goal announcements/.test(output),'Goal observer failed to attach');
       pass('Goal system notifications trigger only their scorer, deduplicate delivery, preserve chat, respect permissions, and accept later goals');
     }
-    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kneeslide_fail','kneeslide_fail',true],['probe:crash','kneeslide_fail',true],['probe:land','kneeslide_fail',true],['probe:trip','kneeslide_fail',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]].filter(([,id])=>process.env.MOTIONRP_GOAL_CHAT_ONLY!=='1'&&(!process.env.MOTIONRP_PERFORMANCE_ID||id===process.env.MOTIONRP_PERFORMANCE_ID))){
+    for(const [command,id,goal] of [['goalperformance ronaldo','ronaldo',true],['goalperformance mbappe','mbappe',true],['goalperformance kneeslide','kneeslide',true],['goalperformance kneeslide_fail','kneeslide_fail',true],['probe:crash','kneeslide_fail',true],['probe:land','kneeslide_fail',true],['probe:trip','kneeslide_fail',true],['goalperformance kazu','kazu',true],['goalperformance kane','kane',true],['hrperformance destasha','destasha',false],['HRperformance yamakawa','yamakawa',false],['HRperformance matsuda','matsuda',false]].filter(([,id])=>process.env.MOTIONRP_GOAL_CHAT_ONLY!=='1'&&process.env.MOTIONRP_AUTO_VIEW_ONLY!=='1'&&(!process.env.MOTIONRP_PERFORMANCE_ID||id===process.env.MOTIONRP_PERFORMANCE_ID))){
       consoleCommand('tp MotionTesterA 0.5 -60 0.5 0 0');await sleep(300);input(false);for(const ids of spawned)ids.clear();velocities.length=0;
       const start=output.length;if(command.startsWith('probe:'))consoleCommand('motionprobe performvariant_'+command.slice(6)+' MotionTesterA');else a.chat('/'+command);await waitFor(()=>output.slice(start).includes(`Performance-${id} phase: PREPARE`),id+' direct start');
       await sleep(150);let initial=await inspect();assert.equal(initial.following,goal);assert.equal(initial.gravity,baseline.gravity);assert.equal(initial.flight,baseline.flight);assert.equal(initial.flying,baseline.flying);assert.equal(initial.journal,false);

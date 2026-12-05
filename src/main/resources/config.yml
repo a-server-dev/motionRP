@@ -216,3 +216,5 @@ resource-pack:
 # Original MotionRP scenes: viewers opt in with /motionrp view; default OFF.
 visibility:
   range: 48
+  # 空欄ならBungeeCord/VelocityのGetServerで取得。プロキシなし等の場合のみ実サーバー名を指定。
+  server-name: ""
