@@ -1,3 +1,5 @@
+# PlugWiki の掲載先。空文字で掲載停止。変更後は再起動。
+wiki-root: MotionRP
 # 操作の調査用。通常は false のまま使用します。
 debug-input: false
 

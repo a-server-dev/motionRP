@@ -1,5 +1,7 @@
 package dev.aserver.motionrp;
 
+import dev.aserver.motionrp.wiki.PlugWikiClient;
+
 import kr.toxicity.model.api.BetterModel;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -138,12 +140,45 @@ public final class MotionPlugin extends JavaPlugin implements CommandExecutor, T
         new BundledModels(this).install(true);
         energyPack=new EnergyPackService(this);
         configureResourcePack();
+        startWiki();
     }
 
     private GoalAnnouncements goalAnnouncements;
     private AutoView autoView;
 
+    private PlugWikiClient wiki;
+
+    private void startWiki() {
+        String root = getConfig().getString("wiki-root", "MotionRP");
+        if (root == null || root.isBlank()) return;
+        try {
+            wiki = new PlugWikiClient(this, root);
+            wiki.publishResources();
+            getServer().getScheduler().runTask(this, this::updateWiki);
+        } catch (RuntimeException ex) {
+            getLogger().warning("[PlugWiki] 掲載を開始できませんでした: " + ex.getMessage());
+        }
+    }
+
+    private void updateWiki() {
+        if (wiki == null) return;
+        try {
+            if (!wiki.isAvailable()) return;
+            var table = new StringBuilder("# 登録できる演出\n\n| 名前 | タイプ |\n|:--|:--|\n");
+            for (var motion : catalog.motions().values()) {
+                if (!motion.obtainable()) continue;
+                String title = motion.name().replaceAll("[^\\p{L}\\p{N} ー・（）()！!＿_-]", "");
+                if (!title.isBlank()) table.append("| ").append(title).append(" | ")
+                    .append(motion.effect().startsWith("pair_") ? "ペア" : "ソロ").append(" |\n");
+            }
+            wiki.putPage("演出一覧", table.toString());
+        } catch (RuntimeException ex) {
+            getLogger().warning("[PlugWiki] 一覧を更新できませんでした: " + ex.getMessage());
+        }
+    }
+
     @Override public void onDisable() {
+        if (wiki != null) { wiki.close(); wiki = null; }
         if(autoView!=null)autoView.close();
         if(goalAnnouncements!=null)goalAnnouncements.close();
         if(controllerAssets!=null)controllerAssets.close();
@@ -221,6 +256,7 @@ public final class MotionPlugin extends JavaPlugin implements CommandExecutor, T
                     MotionCatalog updated = MotionCatalog.read(getConfig());
                     playback.stopAll();
                     catalog = studio.merge(updated);
+                    updateWiki();
                     configureResourcePack();
                     tell(sender, "設定を再読み込みしました。既存アイテムと登録内容は保持されます。");
                 }

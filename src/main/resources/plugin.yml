@@ -4,6 +4,7 @@ main: dev.aserver.motionrp.MotionPlugin
 api-version: '26.3'
 description: Player motion items, persistent loadouts and BetterModel integration
 depend: [BetterModel]
+softdepend: [PlugWiki]
 commands:
   motionrp:
     description: モーションの登録・管理
