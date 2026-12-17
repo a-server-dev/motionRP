@@ -15,7 +15,7 @@ import java.util.concurrent.*;
 final class AutomaticResourcePack implements Listener,AutoCloseable {
     private static final UUID PACK_ID=UUID.nameUUIDFromBytes("MotionRP:server-resource-pack".getBytes(java.nio.charset.StandardCharsets.UTF_8));
     private final MotionPlugin plugin;
-    private final boolean enabled,required;
+    private final boolean enabled,required,optimize;
     private final String repository,prompt;
     private final Path source,folder;
     private final ScheduledExecutorService worker;
@@ -34,6 +34,7 @@ final class AutomaticResourcePack implements Listener,AutoCloseable {
     AutomaticResourcePack(MotionPlugin plugin) {
         this.plugin=plugin;var config=plugin.getConfig();
         enabled=config.getBoolean("resource-pack.enabled",false);
+        optimize=config.getBoolean("resource-pack.optimize",true);
         required=config.getBoolean("resource-pack.required",false);
         repository=PackSnapshot.repository(config.getString("resource-pack.repository","a-server-dev/motionRP"));
         prompt=config.getString("resource-pack.prompt","MotionRPのモーション表示用リソースパックです。");
@@ -87,6 +88,13 @@ final class AutomaticResourcePack implements Listener,AutoCloseable {
             if(stamp.equals(processed)) return;
             if(!stamp.equals(candidate)) { candidate=stamp;return; } // Two equal samples, five seconds apart.
             PackSnapshot snapshot=PackSnapshot.read(source);
+            if (optimize) {
+                try { snapshot = snapshot.optimized(); }
+                catch (InterruptedIOException stopped) { return; }
+                catch (IOException | RuntimeException error) {
+                    plugin.getLogger().warning("リソースパックの軽量化に失敗したため元のZIPを使用します: " + error.getMessage());
+                }
+            }
             if(!forcePublish && current!=null && current.sha256().equals(snapshot.sha256())) { processed=stamp;setStatus("配布可能: "+snapshot.sha1());return; }
             setStatus("mortionRP.zip をGitHubへ公開中");
             publisher.publish(repository,token,snapshot);

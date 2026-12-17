@@ -43,6 +43,11 @@ public record PackSnapshot(byte[] bytes,String sha1,String sha256) {
             throw new IOException("Pack is incomplete or still changing");
         return new PackSnapshot(bytes,digest("SHA-1",bytes),digest("SHA-256",bytes));
     }
+    public PackSnapshot optimized() throws IOException {
+        byte[] result = PackOptimizer.optimize(bytes);
+        if (result == bytes) return this;
+        return new PackSnapshot(result, digest("SHA-1", result), digest("SHA-256", result));
+    }
     public static String digest(String algorithm,byte[] bytes) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance(algorithm).digest(bytes)); }
         catch(NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }

@@ -207,6 +207,8 @@ titan:
 # 追加ポート不要。生成パックをGitHub Releasesへ公開します。
 # 適用は /motionrp reload、全員への必須配布は管理者の /motionrp pack sendall。設定再読込は /motionrp configreload。
 resource-pack:
+  # 配布用コピーのみ三角形モデルの精度を調整して再圧縮。変更後は再起動。
+  optimize: true
   enabled: false
   repository: a-server-dev/motionRP
   source-file: plugins/BetterModel/build.zip
