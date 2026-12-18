@@ -60,12 +60,6 @@ motions:
     animation: emperor_penguin_1
     effect: emperor_penguin_1
     max-ticks: 184
-  infinity_castle:
-    name: 無限城への落下
-    model: motionrp_infinity_castle
-    animation: infinity_castle
-    effect: infinity_castle
-    max-ticks: 224
   fusion:
     name: フュージョン（二人用）
     model: motionrp_fusion_left

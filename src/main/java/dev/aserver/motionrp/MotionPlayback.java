@@ -21,7 +21,7 @@ public final class MotionPlayback {
     public MotionPlayback(MotionPlugin plugin) { this.plugin = plugin; }
 
     public String unavailable(MotionCatalog.Definition definition) {
-        if(definition.effect().contains("emperor_penguin_2")||definition.model().startsWith("motionrp_emperor_penguin_2"))return "皇帝ペンギン2号は三人用対応まで休止中です。";
+        if (!definition.obtainable()) return "このモーションは廃止されました。";
         var pair=dev.aserver.motionrp.core.PairMotion.fromEffect(definition.effect());if(pair.isPresent())return plugin.fusion().unavailable(pair.get().command());
         var model = BetterModel.limbOrNull(definition.model());
         if (model == null) return "プレイヤーモデルが未読込: " + definition.model();
@@ -105,9 +105,7 @@ public final class MotionPlayback {
                 case "gigant_pistol" -> new GigantPistolScene(plugin,player,owned);
                 case "balse_left","balse_right" -> new BalseScene(plugin,player,owned,definition.effect().endsWith("left"));
                 case "fire_tornado","emperor_penguin_1" -> new FootballScene(plugin,player,owned,definition.effect());
-                case "infinity_castle" -> new InfinityCastleScene(plugin,player,owned);
                 case "road_roller","kokuryuha","kokujo_tengen_myoo","chibaku_tensei" -> new EpicScene(plugin,player,owned,definition.effect());
-                case "final_battle_naruto","final_battle_sasuke" -> new FinalBattleScene(plugin,player,owned,definition.effect().equals("final_battle_naruto"));
                 case "broly_attacker","broly_victim" -> new BrolyScene(plugin,player,owned,definition.effect().equals("broly_attacker"));
                 case "fusion_left","fusion_right" -> new FusionScene(plugin,player,owned,definition.effect().equals("fusion_left"));
                 case "rho_aias","getsuga_tensho" -> new BarrierSlashScene(plugin,player,owned,definition.effect().equals("rho_aias"));
@@ -147,7 +145,6 @@ public final class MotionPlayback {
             stop(player.getUniqueId());
             ControllerHandView.restore(player);
             if (tracker != null && !tracker.isClosed()) tracker.close();
-            if(definition.effect().equals("infinity_castle") && failure instanceof IllegalArgumentException){plugin.tell(player,failure.getMessage());return;}
             plugin.getLogger().log(java.util.logging.Level.WARNING, "Motion playback failed for " + player.getUniqueId(), failure);
             plugin.tell(player, "モーション再生に失敗しました。管理者に連絡してください。");
         }

@@ -1495,3 +1495,9 @@ MOTIONRP_PAPER_FIXTURE="$(cd ../build/paper-fixture && pwd)" npm test
 MotionRP の GitHub 自動配布を使う場合、`resource-pack.optimize` は既定で有効です。公開前にバックグラウンドで ZIP を再圧縮し、BetterModel の単一三角形の変換行列の小数を小数点以下5桁に丸めます。ゼロに丸まる微小な値は維持します。全ファイル名を維持し、軽量化は配布用コピーにのみ適用します。ZIP が小さくならない場合は元のデータを使います。
 
 表示にずれが出る場合は `resource-pack.optimize: false` を設定して再起動してください。BetterModel の build.zip を別の経路で直接配る場合、この設定は作用しません。
+
+## 0.99.12 のモデル整理
+
+前転、皇帝ペンギン2号、無限城への落下、ナルトVSサスケ最終決戦を廃止しました。以前の設定や登録を残していても再生できません。専用モデル20件を配布対象から外しました。共有の Steve、サッカーボール、皇帝ペンギン1号の赤いペンギンは残ります。
+
+この版で一度サーバーを完全再起動してください。初回起動時に BetterModel の players と models から対象の配布済みファイルを削除します。内容が一致しない同名ファイルは MotionRP/model-backups/retired-0.99.12 に退避します。整理済みの印は MotionRP/retired-models-0.99.12.done です。次版以降にはこの整理を適用しません。BetterModel の再生成が終わったら、新しいパックを適用してください。

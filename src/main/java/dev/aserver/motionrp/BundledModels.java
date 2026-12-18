@@ -36,8 +36,17 @@ public final class BundledModels {
         Path root = betterModel.getDataFolder().toPath();
         boolean changed = extraAssetsChanged;
         try {
-            // A fresh BetterModel folder may not seed its examples after our
-            // namespaced player model creates players/. Keep the default roll usable.
+            try {
+                int removed = dev.aserver.motionrp.core.RetiredModelCleanup.run(
+                        plugin.getPluginMeta().getVersion(), root, plugin.getDataFolder().toPath());
+                if (removed > 0) {
+                    changed = true;
+                    plugin.getLogger().info("廃止モデルを " + removed + " 件整理しました。変更済みモデルは model-backups に退避しました。");
+                }
+            } catch (IOException failure) {
+                plugin.getLogger().log(Level.WARNING, "廃止モデルの整理が未完了です。次回起動時に再試行します。", failure);
+            }
+            // A custom motion may still use BetterModel's shared Steve model.
             Path steve = root.resolve("players/steve.bbmodel");
             if (!Files.exists(steve) && plugin.catalog().motions().values().stream().anyMatch(d -> d.model().equals("steve"))) {
                 Files.createDirectories(steve.getParent());
@@ -48,7 +57,7 @@ public final class BundledModels {
             }
             var files=new java.util.ArrayList<>(java.util.List.of("players/" + PLAYER + ".bbmodel", "models/" + ORB + ".bbmodel",
                     "players/" + SHURIKEN_PLAYER + ".bbmodel", "models/" + SHURIKEN_ORB + ".bbmodel", "LICENSE-MotionRP-models.txt", "players/motionrp_performances.bbmodel"));
-            for(String effect:java.util.List.of("night_guy","entei","gigant_pistol","balse_left","balse_right","gate_of_babylon","susanoo","senbonzakura","titan_transform","gate_of_babylon_100","gate_of_babylon_enuma","zangetsu_bankai","excalibur","gae_bolg","kamehameha","genki_dama","rho_aias","getsuga_tensho","road_roller","kokuryuha","kokujo_tengen_myoo","chibaku_tensei","infinity_castle","fusion_left","fusion_right","broly_attacker","broly_victim","final_battle_naruto","final_battle_sasuke","death_sword","eternal_blizzard","death_spear","fire_tornado","emperor_penguin_1","emperor_penguin_2_left","emperor_penguin_2_right")) {
+            for(String effect:java.util.List.of("night_guy","entei","gigant_pistol","balse_left","balse_right","gate_of_babylon","susanoo","senbonzakura","titan_transform","gate_of_babylon_100","gate_of_babylon_enuma","zangetsu_bankai","excalibur","gae_bolg","kamehameha","genki_dama","rho_aias","getsuga_tensho","road_roller","kokuryuha","kokujo_tengen_myoo","chibaku_tensei","fusion_left","fusion_right","broly_attacker","broly_victim","death_sword","eternal_blizzard","death_spear","fire_tornado","emperor_penguin_1")) {
                 files.add("players/motionrp_"+effect+".bbmodel");
                 for(String model:SummonAssets.models(effect)) files.add("models/"+model+".bbmodel");
             }
